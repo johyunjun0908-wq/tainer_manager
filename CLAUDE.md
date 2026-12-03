@@ -17,6 +17,7 @@
 | `js/workout.js` | 운동 메뉴(기존 역도 매니저 그대로) + 휴식 타이머 |
 | `js/workplaces.js` | 근무지 메뉴(목록·상세 / 주간 시간표 / 근무 기록 / 월별 요약·정산) |
 | `js/members.js` | 회원관리 메뉴(목록 / 상세 탭: 기본 정보·결제 이력·출석 기록·수업 기록·체성분·주요 기록). 회원 집계값은 `computeMemberAggregate`로 다시 계산 |
+| `manifest.json`, `icons/` | 아이폰 홈 화면 앱 설정·아이콘 (원본 `icons/icon.svg`). 화면 가장자리 요소는 `--safe-top/bottom/left/right` 변수로 노치·홈 바만큼 띄운다 |
 
 - 모두 ES 모듈(`import`/`export`). Firebase SDK v10.12.5는 gstatic CDN에서 import.
 - 새 메뉴(회원관리 등)는 `js/members.js`처럼 파일을 새로 만들고, `app.js`의 `switchMainMenu`와 시작 처리(`startAuthenticatedSession`)에 연결한다.
@@ -39,7 +40,7 @@
 
 ## 테스트
 - 커밋 전 브라우저 테스트(가짜 Firebase)로 확인한다. `tests/fake/`에 Firebase App·Auth·Firestore 가짜 모듈이 있고,
-  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
+  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/pwa_test.py`: 홈 화면 앱·노치 대응 테스트, `tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
 
 ## 사용자와 작업 방식
 - 사용자는 코드를 직접 다루지 않는다. 설명은 한국어로 쉽게, 바뀐 점과 확인할 순서만 짧게.
