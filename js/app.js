@@ -29,6 +29,7 @@ import {
   updateWorkoutPeriodLabel
 } from './workout.js';
 import { renderWorkplacesMenu, resetWorkplaceData, subscribeWorkplaceData } from './workplaces.js';
+import { openBackupModal, resetBackupState, subscribeBackupMeta } from './backup.js';
 
 // =========================================================================
 // 4. SIDEBAR & MAIN MENU NAVIGATION STATE
@@ -189,6 +190,11 @@ document.getElementById('emailAuthForm').addEventListener('submit', async (e) =>
   }
 });
 
+document.getElementById('backupBtn').addEventListener('click', () => {
+  closeMobileSidebar();
+  openBackupModal();
+});
+
 document.getElementById('logoutBtn').addEventListener('click', () => {
   openConfirmModal(
     '로그아웃할까요?',
@@ -263,6 +269,7 @@ function startAuthenticatedSession(user) {
   }, 'main');
 
   subscribeWorkplaceData();
+  subscribeBackupMeta();
 }
 
 function showLoginScreen() {
@@ -270,6 +277,7 @@ function showLoginScreen() {
   resetWorkoutInitialized();
   db.setUser(null);
   resetWorkplaceData();
+  resetBackupState();
   document.getElementById('authLoading').classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');

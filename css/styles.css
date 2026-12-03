@@ -1829,3 +1829,58 @@ input[type="number"] {
   .form-modal-box { padding: var(--space-5) var(--space-4); border-radius: 16px; }
   .wp-quick-log .input { flex: 1 1 100%; }
 }
+
+/* ---------- 이전 데이터 불러오기 줄 (공통: rangeLoader) ---------- */
+.range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 전체 데이터 백업 (사이드바 하단) ---------- */
+.backup-btn { position: relative; margin-bottom: 4px; }
+.backup-dot {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-warning);
+}
+.backup-btn.stale .backup-dot { display: block; }
+.backup-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.backup-meta.stale { color: var(--color-warning); }
+.bk-btn-row { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: 6px; }
+.bk-btn-row .btn { flex: 1 1 160px; }
+.bk-divider { height: 1px; background: var(--color-border); margin: var(--space-4) 0; }
+.bk-mode { display: grid; gap: 8px; }
+.bk-mode-opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface-soft);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.bk-mode-opt small { color: var(--color-text-secondary); font-size: 12px; }
+.bk-mode-opt input { margin-top: 3px; accent-color: var(--color-primary); }

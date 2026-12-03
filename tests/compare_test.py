@@ -52,6 +52,8 @@ def new_page(browser, site, mobile=False, seed=True):
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append('pageerror: ' + str(e)))
     page.on('console', lambda m: m.type == 'error' and page.errors.append('console: ' + m.text))
+    if site == 'split':
+        ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent='.range-bar,#backupBtn,#backupMetaText{display:none!important}';document.head.appendChild(st);});")
     page.goto('http://test.local/index.html')
     page.wait_for_selector('#appShell:not(.hidden)', timeout=10000)
     page.wait_for_timeout(300)

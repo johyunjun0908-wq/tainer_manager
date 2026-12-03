@@ -141,7 +141,36 @@ function renderTopbarDate() {
 }
 
 
+// ---------- 폼 모달 ----------
+function openFormModal({ title, bodyHtml, actions, onMount }) {
+  document.getElementById('formModalTitle').textContent = title;
+  const body = document.getElementById('formModalBody');
+  body.innerHTML = bodyHtml;
+  const actEl = document.getElementById('formModalActions');
+  actEl.innerHTML = '';
+  (actions || []).forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `btn btn-sm ${a.className || 'btn-secondary'}`;
+    b.textContent = a.label;
+    if (a.alignLeft) b.style.marginRight = 'auto';
+    b.addEventListener('click', () => { if (a.onClick) a.onClick(b); });
+    actEl.appendChild(b);
+  });
+  document.getElementById('formModalBackdrop').classList.add('open');
+  body.parentElement.scrollTop = 0;
+  if (onMount) onMount(body);
+}
+
+function closeFormModal() {
+  document.getElementById('formModalBackdrop')?.classList.remove('open');
+}
+
+document.getElementById('formModalCloseBtn').addEventListener('click', closeFormModal);
+
 export {
+  closeFormModal,
+  openFormModal,
   copyToClipboard,
   daysBetween,
   escapeHtml,

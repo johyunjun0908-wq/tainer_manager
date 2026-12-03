@@ -10,8 +10,10 @@
 | `css/styles.css` | 전체 스타일 (디자인 가이드의 CSS 변수와 공통 클래스) |
 | `js/firebase.js` | `FIREBASE_CONFIG` + Firebase 초기화 + 공통 저장 모듈 `db` |
 | `js/constants.js` | `MENUS`, `COLLECTIONS`, 데이터 기본값(`COLLECTION_DEFAULTS`), `normalizeRecord`, `generateId` |
-| `js/ui.js` | 확인 창(`openConfirmModal`), 토스트, 저장 상태, 날짜 도우미, 복사 |
+| `js/ui.js` | 확인 창(`openConfirmModal`), 입력 창(`openFormModal`/`closeFormModal`), 토스트, 저장 상태, 날짜 도우미, 복사 |
 | `js/app.js` | 시작점. 사이드바·메뉴 이동, 로그인, 로그인 후 데이터 구독 시작 |
+| `js/rangeLoader.js` | 쌓이는 데이터용 공통 불러오기 `createRangedCollection` (최근 3개월 + "이전 데이터 불러오기" 3개월씩 + 예전 달 자동) |
+| `js/backup.js` | 전체 데이터 백업·복원 (사이드바 하단 "데이터 백업"), 마지막 백업 날짜는 `appMeta/backup` |
 | `js/workout.js` | 운동 메뉴(기존 역도 매니저 그대로) + 휴식 타이머 |
 | `js/workplaces.js` | 근무지 메뉴(목록·상세 / 주간 시간표 / 근무 기록 / 월별 요약·정산) |
 
@@ -27,13 +29,16 @@
 - 기존 기능(디자인, 사이드바, 로그인, 운동, 근무지)은 지우거나 바꾸지 않는다. 요청받은 기능만 추가.
 - 삭제는 항상 `openConfirmModal`로 확인 (브라우저 alert/confirm 금지).
 - PC와 모바일(768px 이하) 모두 확인.
-- 계속 쌓이는 데이터는 "최근 기간만 불러오기". 개수가 적은 데이터(근무지·시간표·회원 목록)는 전체 구독.
-  - 참고 구현: `workplaces.js`의 `wpLogStore` / `ensureLogMonthLoaded` — 근무 기록은 최근 3개월만 실시간 구독, 예전 달은 그 달을 볼 때 `subscribeWhere`로 따로 불러옴.
+- 계속 쌓이는 데이터(근무 기록, PT 일정·출석·수업 기록·결제·가계부 등)는 반드시 `createRangedCollection`으로: 최근 3개월만 구독 + 화면에 "이전 데이터 불러오기" 버튼(지금 몇 월부터 불러왔는지 표시) + 월 이동 시 `ensureMonth`. 개수가 적은 데이터(근무지·시간표·회원 목록)는 전체 구독.
+  - 참고 구현: `workplaces.js`의 `wpLogs`, `wpLoadEarlierBar`, `ensureLogMonthLoaded`.
   - 일부만 불러온 데이터를 "전부" 지워야 할 때(예: 근무지 삭제 시 근무 기록)는 `db.loadWhere`로 전체를 조회해서 지운다.
+
+- 새 컬렉션은 `constants.js`의 `COLLECTIONS`에 추가하면 전체 백업에 자동 포함된다. `backup.js`의 `COLLECTION_LABELS`에 한글 이름도 추가.
+- 단계가 끝날 때마다 `docs/00_인수인계.md`(완료된 단계, 컬렉션 표)를 최신으로 고쳐서 같이 커밋한다.
 
 ## 테스트
 - 커밋 전 브라우저 테스트(가짜 Firebase)로 확인한다. `tests/fake/`에 Firebase App·Auth·Firestore 가짜 모듈이 있고,
-  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/compare_test.py` 참고. 이 스크립트는 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
+  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
 
 ## 사용자와 작업 방식
 - 사용자는 코드를 직접 다루지 않는다. 설명은 한국어로 쉽게, 바뀐 점과 확인할 순서만 짧게.

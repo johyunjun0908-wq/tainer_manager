@@ -1,8 +1,18 @@
 // 근무지 메뉴 (근무지 · 주간 시간표 · 근무 기록 · 월별 요약/정산)
 
 import { COLLECTIONS, generateId, normalizeRecord } from './constants.js';
-import { escapeHtml, formatDateStr, openConfirmModal, parseDateStr, showToast, todayStr } from './ui.js';
+import {
+  closeFormModal,
+  escapeHtml,
+  formatDateStr,
+  openConfirmModal,
+  openFormModal,
+  parseDateStr,
+  showToast,
+  todayStr
+} from './ui.js';
 import { db } from './firebase.js';
+import { createRangedCollection } from './rangeLoader.js';
 import { activeMenu } from './app.js';
 
 // =========================================================================
@@ -209,65 +219,40 @@ function addCustomTaskType(name) {
 }
 
 // ---------- 데이터 구독 ----------
-// 근무 기록(workLogs)은 계속 쌓이므로 최근 WP_RECENT_LOG_MONTHS개월만 실시간 구독하고,
-// 그보다 예전 달은 화면에서 그 달을 볼 때만 따로 불러온다. (Firestore 무료 읽기 한도 대비)
+// 근무 기록(workLogs)은 계속 쌓이므로 공통 함수(rangeLoader.js)로 최근 3개월만 실시간 구독하고,
+// "이전 데이터 불러오기" 버튼으로 3개월씩 더 불러오거나, 예전 달로 이동하면 그 달만 자동으로 불러온다.
 // 근무지·시간표·프로필은 개수가 적어서 전체 구독을 유지한다.
-const WP_RECENT_LOG_MONTHS = 3;
-const wpLogStore = {
-  recentFrom: null,   // 이 날짜(YYYY-MM-01) 이후 기록은 실시간 구독 중
-  recent: [],
-  months: {},         // 예전 달: { 'YYYY-MM': [...] }
-  loadingMonths: new Set()
-};
+const wpLogs = createRangedCollection({
+  collection: COLLECTIONS.workLogs,
+  onChange: () => { wpData.logs = wpLogs.list; onWorkplaceDataChanged(); }
+});
 
-function rebuildWpLogs() {
-  const merged = new Map();
-  wpLogStore.recent.forEach(l => merged.set(l.id, l));
-  Object.values(wpLogStore.months).forEach(list => list.forEach(l => { if (!merged.has(l.id)) merged.set(l.id, l); }));
-  wpData.logs = [...merged.values()];
-}
-
-// 예전 달 기록이 필요할 때 호출 (이미 불러왔거나 최근 구독 범위 안이면 아무것도 안 함)
 function ensureLogMonthLoaded(mk) {
-  if (!mk || !db.uid || !wpLogStore.recentFrom) return;
-  const monthStart = `${mk}-01`;
-  if (monthStart >= wpLogStore.recentFrom) return;
-  if (wpLogStore.months[mk] || wpLogStore.loadingMonths.has(mk)) return;
-  wpLogStore.loadingMonths.add(mk);
-  const nextStart = `${shiftMonthKey(mk, 1)}-01`;
-  db.subscribeWhere(COLLECTIONS.workLogs, [['date', '>=', monthStart], ['date', '<', nextStart]], list => {
-    wpLogStore.months[mk] = list;
-    wpLogStore.loadingMonths.delete(mk);
-    rebuildWpLogs();
-    onWorkplaceDataChanged();
-  });
+  wpLogs.ensureMonth(mk);
 }
 
 function isLogMonthLoading(mk) {
-  return wpLogStore.loadingMonths.has(mk);
+  return wpLogs.isMonthLoading(mk);
 }
 
 function wpMonthLoadingNote(mk) {
   return isLogMonthLoading(mk) ? '<div class="wp-hint" style="margin-bottom:var(--space-3);">이 달의 근무 기록을 불러오는 중입니다…</div>' : '';
 }
 
-function resetWpLogStore() {
-  wpLogStore.recentFrom = null;
-  wpLogStore.recent = [];
-  wpLogStore.months = {};
-  wpLogStore.loadingMonths = new Set();
+// "이전 데이터 불러오기" 줄: 지금 몇 월부터 불러왔는지 표시
+function wpLoadEarlierBar() {
+  if (!wpLogs.fromMonth) return '';
+  return `
+    <div class="range-bar">
+      <span>📂 <b>${escapeHtml(wpLogs.fromLabel)}</b>부터의 근무 기록을 불러왔어요${wpLogs.isLoadingEarlier ? ' · 불러오는 중…' : ''}</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-wp-action="load-earlier-logs" ${wpLogs.isLoadingEarlier ? 'disabled' : ''}>이전 데이터 불러오기 (3개월)</button>
+    </div>`;
 }
 
 function subscribeWorkplaceData() {
-  resetWpLogStore();
-  wpLogStore.recentFrom = `${shiftMonthKey(todayStr().slice(0, 7), -(WP_RECENT_LOG_MONTHS - 1))}-01`;
   db.subscribe(COLLECTIONS.workplaces, list => { wpData.workplaces = list; onWorkplaceDataChanged(); });
   db.subscribe(COLLECTIONS.workShifts, list => { wpData.shifts = list; onWorkplaceDataChanged(); });
-  db.subscribeWhere(COLLECTIONS.workLogs, [['date', '>=', wpLogStore.recentFrom]], list => {
-    wpLogStore.recent = list;
-    rebuildWpLogs();
-    onWorkplaceDataChanged();
-  });
+  wpLogs.start();
   db.subscribe(COLLECTIONS.profile, data => { wpData.profile = data; }, 'main');
 }
 
@@ -275,7 +260,7 @@ function resetWorkplaceData() {
   wpData.workplaces = [];
   wpData.shifts = [];
   wpData.logs = [];
-  resetWpLogStore();
+  wpLogs.reset();
   wpData.profile = null;
   wpUI.detailId = null;
   wpUI.tab = 'list';
@@ -285,33 +270,6 @@ function resetWorkplaceData() {
 function onWorkplaceDataChanged() {
   if (activeMenu === 'workplaces') renderWorkplacesMenu();
 }
-
-// ---------- 폼 모달 ----------
-function openFormModal({ title, bodyHtml, actions, onMount }) {
-  document.getElementById('formModalTitle').textContent = title;
-  const body = document.getElementById('formModalBody');
-  body.innerHTML = bodyHtml;
-  const actEl = document.getElementById('formModalActions');
-  actEl.innerHTML = '';
-  (actions || []).forEach(a => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `btn btn-sm ${a.className || 'btn-secondary'}`;
-    b.textContent = a.label;
-    if (a.alignLeft) b.style.marginRight = 'auto';
-    b.addEventListener('click', () => { if (a.onClick) a.onClick(b); });
-    actEl.appendChild(b);
-  });
-  document.getElementById('formModalBackdrop').classList.add('open');
-  body.parentElement.scrollTop = 0;
-  if (onMount) onMount(body);
-}
-
-function closeFormModal() {
-  document.getElementById('formModalBackdrop')?.classList.remove('open');
-}
-
-document.getElementById('formModalCloseBtn').addEventListener('click', closeFormModal);
 
 function fieldVal(id) {
   const el = document.getElementById(id);
@@ -1218,6 +1176,7 @@ function renderWpLogsTab() {
       </div>
       ${wpMonthLoadingNote(mk)}
       ${wpLogTableHtml(logs, true)}
+      ${wpLoadEarlierBar()}
     </div>`;
 }
 
@@ -1448,6 +1407,7 @@ document.getElementById('view-workplaces').addEventListener('click', (e) => {
     case 'new-log': openLogForm(null, { workplaceId: id || (wpUI.detailId && wpUI.tab === 'list' ? wpUI.detailId : null) || (wpUI.logWorkplace !== 'all' ? wpUI.logWorkplace : null) }); break;
     case 'edit-log': openLogForm(id); break;
     case 'quick-log': quickLogFromSchedule(wpUI.quickDate, id); break;
+    case 'load-earlier-logs': wpLogs.loadEarlier(); break;
     case 'month-prev':
     case 'month-next':
     case 'month-today': {

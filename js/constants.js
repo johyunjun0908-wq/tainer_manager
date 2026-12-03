@@ -30,7 +30,8 @@ const COLLECTIONS = {
   certificates: 'certificates',
   prRecords: 'prRecords',
   bodyRecords: 'bodyRecords',
-  workoutData: 'workoutData'
+  workoutData: 'workoutData',
+  appMeta: 'appMeta' // 앱 관리용(마지막 백업 날짜 등). 전체 백업 대상에서는 제외
 };
 
 const SCHEMA_VERSIONS = {
@@ -46,7 +47,8 @@ const SCHEMA_VERSIONS = {
   certificates: 1,
   prRecords: 1,
   bodyRecords: 1,
-  workoutData: 2
+  workoutData: 2,
+  appMeta: 1
 };
 
 function defaultWorkoutState() {
