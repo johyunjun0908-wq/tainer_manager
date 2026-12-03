@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="트레이너 매니저">
+  <title>트레이너 통합 관리 매니저</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ========================================================================
+       INITIAL AUTH LOADING SCREEN
+       ======================================================================== -->
+  <div class="auth-loading" id="authLoading">
+    <div class="spinner" aria-hidden="true"></div>
+    <div>로그인 상태 및 데이터를 확인하는 중...</div>
+  </div>
+
+  <!-- ========================================================================
+       LOGIN SCREEN (이메일 / 비밀번호 전용 로그인)
+       ======================================================================== -->
+  <section class="auth-screen hidden" id="authScreen" aria-label="로그인">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 7v10M18 7v10M2 9v6M22 9v6M6 12h12"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="auth-title">트레이너 통합 매니저</h1>
+          <div class="auth-sub">내 계정으로 로그인해 폰과 PC 데이터를 실시간 동기화하세요</div>
+        </div>
+      </div>
+
+      <div class="auth-error" id="authErrorBox"></div>
+
+      <form id="emailAuthForm">
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="authEmailInput">이메일</label>
+          <input type="email" id="authEmailInput" class="input" placeholder="trainer@example.com" required autocomplete="email">
+        </div>
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="authPasswordInput">비밀번호 (6자 이상)</label>
+          <input type="password" id="authPasswordInput" class="input" placeholder="비밀번호 입력" required minlength="6" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="emailSubmitBtn" style="min-height:46px;">
+          이메일로 로그인
+        </button>
+      </form>
+
+      <div style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:14px;">
+        <button type="button" class="btn btn-ghost btn-sm" id="toggleAuthModeBtn">
+          처음 오셨나요? 이메일로 새 계정 만들기
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetPasswordBtn" style="color:var(--color-text-muted);">
+          비밀번호 재설정 메일 보내기
+        </button>
+      </div>
+
+      <div class="text-muted" style="text-align:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--color-divider);">
+        연결된 Firebase 프로젝트: <code style="font-weight:700; color:var(--color-primary);">jjuny-3acdf</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       AUTHENTICATED APP SHELL (로그인 후 전체 표시)
+       ======================================================================== -->
+  <div class="app-shell hidden" id="appShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Left Fixed Sidebar -->
+    <aside class="sidebar" id="appSidebar" aria-label="주 메뉴">
+      <div class="sidebar-head">
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 7v10M18 7v10M2 9v6M22 9v6M6 12h12"/>
+            </svg>
+          </div>
+          <div class="sidebar-brand-text">
+            <div class="sidebar-brand-title">트레이너 매니저</div>
+            <div class="sidebar-brand-sub">조현준 통합 관리</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="sidebarCollapseBtn" title="사이드바 접기/펼치기" aria-label="사이드바 접기/펼치기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="collapseIconSvg">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button type="button" class="side-nav-btn active" data-menu="dashboard" title="대시보드">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>
+          </svg>
+          <span class="nav-label">대시보드</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="schedule" title="일정관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <span class="nav-label">일정관리</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="workplaces" title="근무지">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+          </svg>
+          <span class="nav-label">근무지</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="members" title="회원관리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="nav-label">회원관리</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="workout" title="운동">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 7v10M18 7v10M2 9v6M22 9v6M6 12h12"/>
+          </svg>
+          <span class="nav-label">운동</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="finance" title="가계부">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+          </svg>
+          <span class="nav-label">가계부</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-menu="profile" title="내 정보">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>
+          </svg>
+          <span class="nav-label">내 정보</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="account-box" title="로그인한 계정">
+          <div class="account-avatar" id="accountAvatar">조</div>
+          <div class="account-meta">
+            <div class="account-name" id="accountName">트레이너</div>
+            <div class="account-email" id="accountEmail">-</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm btn-block" id="logoutBtn" title="로그아웃">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span class="logout-label">로그아웃</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-secondary btn-icon hamburger-btn" id="mobileMenuBtn" aria-label="메뉴 열기">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div class="topbar-title-group">
+            <h1 class="topbar-title" id="topbarTitle">대시보드</h1>
+            <div class="topbar-date tabular" id="topbarDate">-</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm timer-pill-btn" id="timerToggleBtn" title="세트 간 휴식 타이머 열기/닫기">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/>
+            </svg>
+            <span id="timerPillText" class="tabular">타이머</span>
+          </button>
+          <div class="save-status saved" id="saveStatusPill" role="status" aria-live="polite">
+            <span class="save-dot"></span>
+            <span id="saveStatusText">저장 완료</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="main-scroll" id="mainScroll">
+        <div class="main-container">
+
+          <!-- MENU 1: 대시보드 (준비 중) -->
+          <section class="menu-view active" id="view-dashboard">
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>
+                  </svg>
+                </div>
+                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
+                <h2 class="empty-title">대시보드 화면을 준비하고 있습니다</h2>
+                <p class="empty-desc">
+                  오늘의 근무·PT 수업·역도 훈련 일정과 이번 달 수입·지출, 예상 정산 요약을 한눈에 모아서 보여드릴 예정입니다.
+                </p>
+                <button type="button" class="btn btn-lime" data-jump-menu="workout">
+                  운동 메뉴 바로가기 →
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU 2: 일정관리 (준비 중) -->
+          <section class="menu-view" id="view-schedule">
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                  </svg>
+                </div>
+                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
+                <h2 class="empty-title">일정관리 캘린더를 준비하고 있습니다</h2>
+                <p class="empty-desc">
+                  근무지 시간표 자동 표시, PT 수업 등록·완료 처리, 개인 일정을 통합 관리하는 화면이 다음 단계에서 추가됩니다.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU 3: 근무지 (2단계 · 근무지 / 주간 시간표 / 근무 기록 / 월별 정산) -->
+          <section class="menu-view" id="view-workplaces">
+            <div class="wp-toolbar">
+              <div class="tabs" id="wpTabs" role="tablist">
+                <button type="button" class="tab-btn active" data-wp-tab="list">근무지 목록</button>
+                <button type="button" class="tab-btn" data-wp-tab="timetable">주간 시간표</button>
+                <button type="button" class="tab-btn" data-wp-tab="logs">근무 기록</button>
+                <button type="button" class="tab-btn" data-wp-tab="summary">월별 요약·정산</button>
+              </div>
+              <div class="wp-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-wp-action="new-log">+ 근무 기록</button>
+                <button type="button" class="btn btn-lime btn-sm" data-wp-action="new-workplace">+ 새 근무지</button>
+              </div>
+            </div>
+
+            <div class="wp-subpanel active" id="wpPanel-list"></div>
+            <div class="wp-subpanel" id="wpPanel-timetable"></div>
+            <div class="wp-subpanel" id="wpPanel-logs"></div>
+            <div class="wp-subpanel" id="wpPanel-summary"></div>
+          </section>
+
+          <!-- MENU 4: 회원관리 (준비 중) -->
+          <section class="menu-view" id="view-members">
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                  </svg>
+                </div>
+                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
+                <h2 class="empty-title">회원관리를 준비하고 있습니다</h2>
+                <p class="empty-desc">
+                  PT 회원 정보, 결제 등록(가계부 자동 연동), 출석 체크 및 수업 기록 관리가 이곳에 구현됩니다.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU 5: 운동 (기존 역도 루틴·기록 기능 100% 보존 + Firebase 저장) -->
+          <section class="menu-view" id="view-workout">
+            <div class="timer-drawer" id="timerDrawer" aria-label="휴식 타이머">
+              <div class="timer-top">
+                <div>
+                  <div class="text-secondary" style="font-weight:700;">⏱️ 세트 간 휴식 타이머 (종료 시 알림음)</div>
+                  <div class="timer-clock tabular" id="timerDisplay">02:00</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="timerStartBtn">시작</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="timerResetBtn">리셋</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="timerCloseBtn">닫기</button>
+                </div>
+              </div>
+              <div class="timer-presets">
+                <button type="button" class="btn btn-secondary btn-sm" data-preset="60">1분</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-preset="90">1분 30초</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-preset="120">2분</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-preset="180">3분</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-preset="240">4분</button>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:4px;">
+              <div class="tabs" id="workoutTabs" role="tablist">
+                <button type="button" class="tab-btn active" data-wtab="workout">훈련·달력</button>
+                <button type="button" class="tab-btn" data-wtab="routine">루틴 편집</button>
+                <button type="button" class="tab-btn" data-wtab="stats">기록·통계</button>
+                <button type="button" class="tab-btn" data-wtab="notes">노트</button>
+                <button type="button" class="tab-btn" data-wtab="settings">설정·백업</button>
+              </div>
+              <div class="text-muted tabular" id="workoutPeriodLabel" style="margin-bottom:16px;">
+                프로그램 기간: 2026.12.03 ~ 2027.04.30
+              </div>
+            </div>
+
+            <!-- SUBTAB 1: 훈련·달력 -->
+            <div class="workout-subpanel active" id="wtab-workout">
+              <div class="workout-grid">
+                <div class="calendar-sticky">
+                  <div class="card">
+                    <div class="cal-head">
+                      <button type="button" class="btn btn-secondary btn-sm" id="prevMonthBtn">◀ 이전</button>
+                      <div class="cal-month tabular" id="calMonthLabel">2026년 12월</div>
+                      <div style="display:flex; gap:5px;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="jumpTodayBtn">오늘/시작</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="nextMonthBtn">다음 ▶</button>
+                      </div>
+                    </div>
+                    <div class="cal-legend">
+                      <span><i class="legend-dot" style="background:var(--color-snatch)"></i>인상(목·월)</span>
+                      <span><i class="legend-dot" style="background:var(--color-cj)"></i>용상(금·화)</span>
+                      <span><i class="legend-dot" style="background:var(--color-success)"></i>완료</span>
+                      <span><i class="legend-dot" style="background:var(--color-rest)"></i>휴식</span>
+                    </div>
+                    <div class="cal-grid" id="calGrid"></div>
+                  </div>
+                </div>
+
+                <div class="card" id="dayDetailCard"></div>
+              </div>
+            </div>
+
+            <!-- SUBTAB 2: 루틴 편집 -->
+            <div class="workout-subpanel" id="wtab-routine">
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">📋 루틴 기본 템플릿 편집</h2>
+                </div>
+                <p class="text-secondary" style="margin-top:0;">
+                  여기서 수정한 기준 중량·세트·종목은 아직 완료하지 않은 예정 훈련일에 자동 반영되며 Firebase에 즉시 저장됩니다.
+                </p>
+                <div class="tabs" id="routineSubtabs"></div>
+                <div id="routineEditorBody"></div>
+              </div>
+            </div>
+
+            <!-- SUBTAB 3: 기록·통계 -->
+            <div class="workout-subpanel" id="wtab-stats">
+              <div class="stats-grid" id="statsSummaryGrid"></div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">📈 종목별 중량 성장 그래프</h2>
+                </div>
+                <select id="chartExerciseSelect" class="select" aria-label="차트 종목 선택"></select>
+                <div class="chart-box" id="chartContainer"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">🏋️ 주요 종목 중량 현황</h2>
+                </div>
+                <div class="table-wrap" id="statsTableWrap"></div>
+              </div>
+            </div>
+
+            <!-- SUBTAB 4: 노트 (조현준의 역도선수 되는 길) -->
+            <div class="workout-subpanel" id="wtab-notes">
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">🏋️ 조현준의 역도선수 되는 길</h2>
+                  <button type="button" class="btn btn-primary btn-sm" id="copyAllNotesBtn">📋 전체 복사</button>
+                </div>
+                <p class="text-secondary" style="margin-top:0;">
+                  앱을 쓰면서 필요한 기능, 뺄 기능, 훈련 피드백을 바로바로 적어두세요. Firebase에 실시간 저장되며, 쌓이면 <b>전체 복사</b>를 눌러 활용할 수 있습니다.
+                </p>
+
+                <div class="form-grid-2" style="margin-bottom:10px;">
+                  <div>
+                    <label class="field-label" for="noteCatInput">분류</label>
+                    <select id="noteCatInput" class="select">
+                      <option value="추가할 기능">➕ 추가할 기능</option>
+                      <option value="뺄 기능/수정">✂️ 뺄 기능/수정</option>
+                      <option value="훈련 피드백">🏋️ 훈련 피드백</option>
+                      <option value="자유 메모">📝 자유 메모</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; align-items:flex-end;">
+                    <button type="button" class="btn btn-lime btn-block" id="addNoteBtn">노트에 추가</button>
+                  </div>
+                </div>
+                <textarea id="noteTextInput" class="textarea" placeholder="예: 1RM 계산기 추가해줘 / 스내치 105kg 가볍게 올라감"></textarea>
+              </div>
+
+              <div class="tabs" id="noteFilterTabs"></div>
+              <div id="notesList"></div>
+            </div>
+
+            <!-- SUBTAB 5: 설정·백업 -->
+            <div class="workout-subpanel" id="wtab-settings">
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">☁️ Firebase 실시간 동기화 상태</h2>
+                  <span class="badge badge-success">실시간 연결됨</span>
+                </div>
+                <div class="sync-info-box" id="firebaseWorkoutInfo">
+                  로그인한 계정 전용 경로(<code>users/{uid}/workoutData</code>)에 자동 저장 및 실시간 동기화 중입니다. 오프라인에서도 기록할 수 있으며 인터넷이 복구되면 자동으로 반영됩니다.
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="manualMigrateBtn">
+                  기존 브라우저(localStorage) 운동 데이터 다시 확인/가져오기
+                </button>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">📅 프로그램 기간 및 요일 배정</h2>
+                </div>
+                <div class="form-grid-2">
+                  <div>
+                    <label class="field-label" for="setStartDate">시작 날짜</label>
+                    <input type="date" id="setStartDate" class="input">
+                  </div>
+                  <div>
+                    <label class="field-label" for="setEndDate">목표 종료 날짜</label>
+                    <input type="date" id="setEndDate" class="input">
+                  </div>
+                </div>
+                <div style="margin-top:14px;">
+                  <label class="field-label">요일별 기본 루틴</label>
+                  <div class="form-grid-2" id="dowScheduleEditor"></div>
+                </div>
+                <div style="margin-top:14px;">
+                  <button type="button" class="btn btn-primary btn-block" id="saveScheduleBtn">일정 설정 저장</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">💾 비상용 JSON 백업 및 복원</h2>
+                </div>
+                <div class="form-grid-2" style="margin-bottom:12px;">
+                  <button type="button" class="btn btn-success" id="exportJsonBtn">JSON 파일 저장</button>
+                  <button type="button" class="btn btn-secondary" id="copyJsonBtn">백업 텍스트 복사</button>
+                </div>
+                <div style="margin-bottom:12px;">
+                  <label class="field-label" for="importFileInput">JSON 파일에서 불러오기</label>
+                  <input type="file" id="importFileInput" class="input" accept=".json,application/json" style="padding:8px;">
+                </div>
+                <div>
+                  <label class="field-label" for="importTextArea">또는 백업 텍스트 붙여넣기로 복원</label>
+                  <textarea id="importTextArea" class="textarea" placeholder="복사한 JSON 백업 텍스트를 붙여넣고 아래 복원 버튼을 누르세요."></textarea>
+                  <button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" id="importTextBtn">붙여넣은 백업 복원</button>
+                </div>
+              </div>
+
+              <div class="card" style="border-color:var(--color-danger-border);">
+                <div class="card-header">
+                  <h2 class="card-title" style="color:var(--color-danger);">⚠️ 운동 데이터 초기화</h2>
+                </div>
+                <p class="text-secondary" style="margin-top:0;">
+                  모든 운동 기록과 노트를 최초 프로그램(2026-12-03 시작) 상태로 되돌립니다.
+                </p>
+                <button type="button" class="btn btn-danger btn-block" id="resetAllBtn">운동 데이터 전체 초기화</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU 6: 가계부 (준비 중) -->
+          <section class="menu-view" id="view-finance">
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+                  </svg>
+                </div>
+                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
+                <h2 class="empty-title">가계부를 준비하고 있습니다</h2>
+                <p class="empty-desc">
+                  회원 결제 수입 자동 연동, 개인 수입·지출 내역, 월별 수지 분석 기능이 이곳에 구현됩니다.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- MENU 7: 내 정보 (준비 중) -->
+          <section class="menu-view" id="view-profile">
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>
+                  </svg>
+                </div>
+                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
+                <h2 class="empty-title">내 정보를 준비하고 있습니다</h2>
+                <p class="empty-desc">
+                  트레이너 프로필, 자격증 관리, 역도 PR 기록(운동 기록 자동 갱신 제안 연동), 신체 기록 및 통합 백업 기능이 이곳에 구현됩니다.
+                </p>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Common Confirm Modal (Zero alert/confirm usage) -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 class="modal-title" id="modalTitle"></h3>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- Common Form Modal (근무지 · 시간표 · 근무 기록 입력용) -->
+  <div class="modal-backdrop" id="formModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="form-modal-box">
+      <div class="form-modal-head">
+        <h3 class="modal-title" id="formModalTitle" style="margin:0;"></h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="formModalCloseBtn" aria-label="닫기">✕</button>
+      </div>
+      <div id="formModalBody"></div>
+      <div class="modal-actions" id="formModalActions"></div>
+    </div>
+  </div>
+
+  <!-- Common Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       APPLICATION SCRIPT (ES Module · Firebase v10.12.5 Auth & Firestore)
+       ======================================================================== -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

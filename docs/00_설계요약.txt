@@ -1,0 +1,154 @@
+트레이너 통합 관리 사이트 - 설계 요약
+(0단계에서 제미나이가 정리한 내용)
+
+==================================================
+1. 전체 구조
+==================================================
+
+[디자인]
+- 0단계에서는 기존 다크 테마를 잇기로 했으나, 디자인 단계에서 라이트 테마로 변경 확정
+  - 자세한 내용은 00_디자인가이드.txt 참고
+  - 배경 #F4F7F6 / 카드 #FFFFFF / 메인 #2F7668 / 강조 #9CE82C
+  - 폰트 Pretendard
+  - App Shell 스크롤 안전 레이아웃
+- 데스크톱: 왼쪽 사이드 네비게이션 (7개 메뉴)
+- 모바일: 슬라이드 드로어 / 반응형 메뉴
+
+[메뉴 구성]
+1. 대시보드
+2. 일정관리
+3. 근무지
+4. 회원관리
+5. 운동
+6. 가계부
+7. 내 정보
+
+[기존 역도 기능 보존]
+- 운동 메뉴 안에 기존 하위 탭 5개를 동작 변경 없이 그대로 넣음
+  - 훈련·달력 / 루틴 편집 / 기록·통계 / 노트 / 설정·동기화
+- 휴식 타이머도 그대로 유지
+
+[로그인과 저장]
+- Firebase Authentication (이메일·비밀번호 또는 Google 로그인)으로 계정 구분
+- Firestore 실시간 동기화와 오프라인 캐시 적용
+- PC와 휴대폰 어디서든 같은 최신 데이터 유지
+
+
+==================================================
+2. 메뉴 간 자동 연동 (6가지)
+==================================================
+
+1) 근무지 → 일정관리
+   근무지에 등록한 요일별 근무 시간표가 캘린더에 자동 표시
+
+2) 근무지 ↔ 회원 ↔ 일정관리
+   회원은 소속 근무지를 가짐. PT 수업 등록 시 근무지와 회원을 선택해 연결
+
+3) 일정관리 → 회원관리
+   PT 수업 완료 처리 시 회원 잔여 횟수 자동 차감, 출석·수업 기록 생성
+   (상태를 되돌리면 복구)
+
+4) 회원관리 → 가계부
+   회원 결제 등록 시 가계부에 수입 내역 자동 생성
+
+5) 근무지 + 근무 기록 → 예상 정산
+   근무지별 급여 기준(시급·수업 단가·기본급 등)과 실제 근무 시간·완료 수업 수로
+   근무지별 예상 정산 금액 계산
+
+6) 운동 → 내 정보(PR)
+   운동 메뉴에 기록한 중량이 등록된 PR을 넘으면 PR 갱신 제안, 클릭 한 번으로 반영
+
+
+==================================================
+3. 메뉴별 데이터 구조
+==================================================
+
+[1. 대시보드] - 오늘 할 일·이번 달 요약
+- 별도 저장 없음. 아래 내용을 실시간 집계
+  - 오늘 일정 (근무·PT·개인·역도)
+  - 잔여 횟수가 얼마 남지 않은 회원
+  - 이번 달 수입·지출, 예상 정산액
+
+[2. 일정관리] - 근무·PT·개인 통합 캘린더
+- id, date, startTime, endTime
+- type (work / pt / personal)
+- title, workplaceId, memberId
+- status (scheduled / completed / canceled)
+- memo, sessionLogId
+
+[3. 근무지] - 근무지·시간표·업무일지·정산
+- 근무지
+  - id, name, color
+  - payType (hourly / perSession / mixed)
+  - hourlyRate, sessionRate, baseSalary
+  - weeklySchedule (요일별 시작·종료 시간)
+  - active
+- 근무 기록
+  - id, workplaceId, date, startTime, endTime, hours
+  - completedSessions, extraPay, workMemo
+
+[4. 회원관리] - 회원·결제·출석·수업 기록
+- 회원
+  - id, name, phone, workplaceId
+  - status (active / paused / ended)
+  - totalSessions, usedSessions, remainingSessions
+  - goal, memo
+- 결제
+  - id, memberId, workplaceId, date, amount
+  - sessionsAdded, method, linkedTransactionId
+- 수업/출석
+  - id, memberId, workplaceId, scheduleId, date
+  - status (attended / noshow / canceled)
+  - content, feedback
+
+[5. 운동] - 기존 역도 루틴·기록
+- 기존 구조 그대로 유지
+  - version, updatedAt, settings, templates, logs, notes
+
+[6. 가계부] - 수입·지출 관리
+- id, date, type (income / expense)
+- category, amount, title, paymentMethod
+- workplaceId, linkedPaymentId, memo
+
+[7. 내 정보] - 프로필·자격증·PR·백업
+- displayName, bio
+- certifications (name, issuer, acquiredDate)
+- prs (id, exerciseId, name, weight, achievedDate, memo)
+- 전체 데이터 JSON 백업·복원
+
+
+==================================================
+4. Firestore 구성
+==================================================
+
+users/{uid}
+  ├── profile/main              문서: 프로필, 자격증, PR 목록
+  ├── workout/state             문서: 기존 역도 매니저 전체 데이터
+  ├── workplaces/{workplaceId}  근무지 정보, 급여 기준, 요일별 시간표
+  ├── workLogs/{logId}          일별 근무 시간, 업무 기록
+  ├── schedules/{scheduleId}    PT 수업, 개인 일정, 근무 예외 일정
+  ├── members/{memberId}        PT 회원 정보, 잔여 횟수
+  ├── payments/{paymentId}      회원 결제 내역
+  ├── sessionLogs/{sessionId}   출석, PT 수업 기록
+  └── transactions/{txId}       가계부 수입·지출 내역
+
+[보안 규칙]
+- match /users/{userId}/{document=**} 경로에
+  request.auth != null && request.auth.uid == userId 조건 적용
+- 로그인한 본인만 자기 데이터를 읽고 쓸 수 있음
+
+[데이터 일관성]
+- 여러 컬렉션이 함께 바뀌는 작업은 Firestore 일괄 쓰기(writeBatch)로 묶음
+  - PT 완료: 일정 변경 + 잔여 횟수 차감 + 출석 기록 생성
+  - 결제 등록: 결제 저장 + 횟수 추가 + 가계부 수입 생성
+
+
+==================================================
+5. 작업 규칙
+==================================================
+
+- 단계마다 요청한 기능만 추가하고, 이미 완성된 기능은 건드리지 않음
+- 기존 역도 매니저의 기능과 동작은 바꾸지 않음
+- 결과는 채팅에 코드로 쓰지 않고 캔버스 코드를 직접 수정해서 반영
+- 이미 만든 기능은 지우거나 생략하지 않음
+- 모든 화면은 디자인 가이드의 CSS 변수와 공통 클래스만 사용

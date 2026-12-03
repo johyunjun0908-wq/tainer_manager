@@ -1,0 +1,39 @@
+# 트레이너 통합 관리 사이트 — 작업 안내 (Claude용)
+
+프리랜서 트레이너가 쓰는 개인 업무 관리 웹사이트. GitHub Pages로 호스팅하고, 빌드 과정 없이 파일 그대로 서비스한다.
+전체 배경과 남은 단계(3~8단계) 요구사항은 `docs/00_인수인계.md`, 색·폰트 규칙은 `docs/00_디자인가이드.txt`.
+
+## 파일 구조
+| 파일 | 내용 |
+|---|---|
+| `index.html` | 화면 구조(HTML)만. `css/styles.css`와 `js/app.js`를 불러옴 |
+| `css/styles.css` | 전체 스타일 (디자인 가이드의 CSS 변수와 공통 클래스) |
+| `js/firebase.js` | `FIREBASE_CONFIG` + Firebase 초기화 + 공통 저장 모듈 `db` |
+| `js/constants.js` | `MENUS`, `COLLECTIONS`, 데이터 기본값(`COLLECTION_DEFAULTS`), `normalizeRecord`, `generateId` |
+| `js/ui.js` | 확인 창(`openConfirmModal`), 토스트, 저장 상태, 날짜 도우미, 복사 |
+| `js/app.js` | 시작점. 사이드바·메뉴 이동, 로그인, 로그인 후 데이터 구독 시작 |
+| `js/workout.js` | 운동 메뉴(기존 역도 매니저 그대로) + 휴식 타이머 |
+| `js/workplaces.js` | 근무지 메뉴(목록·상세 / 주간 시간표 / 근무 기록 / 월별 요약·정산) |
+
+- 모두 ES 모듈(`import`/`export`). Firebase SDK v10.12.5는 gstatic CDN에서 import.
+- 새 메뉴(회원관리 등)는 `js/members.js`처럼 파일을 새로 만들고, `app.js`의 `switchMainMenu`와 시작 처리(`startAuthenticatedSession`)에 연결한다.
+- 다른 파일의 `let` 변수는 import한 쪽에서 값을 바꿀 수 없다. 바꿔야 하면 그 변수를 가진 파일에 함수를 만들어 export한다 (예: `workout.js`의 `applyRemoteWorkoutState`).
+
+## 절대 규칙
+- `js/firebase.js`의 `FIREBASE_CONFIG`(프로젝트 `jjuny-3acdf`)는 절대 바꾸지 않는다. Firebase 요금제 업그레이드·결제 연결 안 함. Storage 안 씀.
+- 로그인은 이메일/비밀번호만 (Google 로그인 안 씀).
+- 저장은 반드시 `db` 모듈로만 (`load / save / remove / batchWrite / subscribe / loadWhere / subscribeWhere`). 저장 시 `db.save(...).catch(() => {})`처럼 기다리지 않음.
+- 데이터 경로: `users/{uid}/{컬렉션}/{문서}`. 컬렉션 이름은 `COLLECTIONS` 상수 기준.
+- 기존 기능(디자인, 사이드바, 로그인, 운동, 근무지)은 지우거나 바꾸지 않는다. 요청받은 기능만 추가.
+- 삭제는 항상 `openConfirmModal`로 확인 (브라우저 alert/confirm 금지).
+- PC와 모바일(768px 이하) 모두 확인.
+- 계속 쌓이는 데이터는 "최근 기간만 불러오기". 개수가 적은 데이터(근무지·시간표·회원 목록)는 전체 구독.
+  - 참고 구현: `workplaces.js`의 `wpLogStore` / `ensureLogMonthLoaded` — 근무 기록은 최근 3개월만 실시간 구독, 예전 달은 그 달을 볼 때 `subscribeWhere`로 따로 불러옴.
+  - 일부만 불러온 데이터를 "전부" 지워야 할 때(예: 근무지 삭제 시 근무 기록)는 `db.loadWhere`로 전체를 조회해서 지운다.
+
+## 테스트
+- 커밋 전 브라우저 테스트(가짜 Firebase)로 확인한다. `tests/fake/`에 Firebase App·Auth·Firestore 가짜 모듈이 있고,
+  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/compare_test.py` 참고. 이 스크립트는 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
+
+## 사용자와 작업 방식
+- 사용자는 코드를 직접 다루지 않는다. 설명은 한국어로 쉽게, 바뀐 점과 확인할 순서만 짧게.
