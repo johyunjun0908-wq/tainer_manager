@@ -1064,6 +1064,19 @@ function promptLegacyMigration(uid, forceAsk = false) {
   );
 }
 
+// ---------- 운동 메뉴 종목 이름 목록 (회원 수업 기록에서 종목 고를 때 사용) ----------
+function getWorkoutExerciseNames() {
+  const t = (state && state.templates) || {};
+  const names = [];
+  ['snatch', 'cj', 'warmup', 'cooldown'].forEach(k => {
+    (Array.isArray(t[k]) ? t[k] : []).forEach(ex => {
+      const n = String((ex && ex.name) || '').trim();
+      if (n && !names.includes(n)) names.push(n);
+    });
+  });
+  return names;
+}
+
 // ---------- 로그인 후 Firebase에서 받은 운동 데이터 반영 (app.js 시작 처리에서 호출) ----------
 function applyRemoteWorkoutState(remoteData) {
   if (remoteData) {
@@ -1235,6 +1248,7 @@ document.getElementById('resetAllBtn').addEventListener('click', () => {
 
 
 export {
+  getWorkoutExerciseNames,
   applyRemoteWorkoutState,
   getLegacyLocalWorkoutData,
   promptLegacyMigration,

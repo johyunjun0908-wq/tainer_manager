@@ -23,7 +23,9 @@ const COLLECTIONS = {
   workLogs: 'workLogs',
   members: 'members',
   payments: 'payments',
-  sessions: 'sessions',
+  sessions: 'sessions',               // 출석 기록 (4단계 일정관리와 연동)
+  lessonLogs: 'lessonLogs',           // 회원 수업 기록 (운동·중량·세트×횟수·컨디션·피드백)
+  memberBodyRecords: 'memberBodyRecords', // 회원 체성분 (bodyRecords는 6단계 트레이너 본인용)
   schedules: 'schedules',
   transactions: 'transactions',
   profile: 'profile',
@@ -41,6 +43,8 @@ const SCHEMA_VERSIONS = {
   members: 1,
   payments: 1,
   sessions: 1,
+  lessonLogs: 1,
+  memberBodyRecords: 1,
   schedules: 1,
   transactions: 1,
   profile: 2,
@@ -271,9 +275,20 @@ const COLLECTION_DEFAULTS = {
     memo: '',
     sourceShiftId: ''
   }),
-  members: () => ({ name: '', phone: '', workplaceId: '', status: 'active', totalSessions: 0, usedSessions: 0, remainingSessions: 0, goal: '', memo: '' }),
-  payments: () => ({ memberId: '', workplaceId: '', date: '', amount: 0, sessionsAdded: 0, method: '카드', linkedTransactionId: '', memo: '' }),
-  sessions: () => ({ memberId: '', workplaceId: '', scheduleId: '', date: '', status: 'attended', content: '', feedback: '' }),
+  members: () => ({
+    name: '', phone: '', gender: '', birthDate: '', workplaceId: '', registeredAt: '',
+    goal: '', experience: '', cautions: '', memo: '',
+    status: 'active',
+    // 아래 값은 결제·수업 기록이 바뀔 때 자동으로 다시 계산해 저장 (목록을 빠르게 보여주기 위함)
+    totalSessions: 0, usedSessions: 0, remainingSessions: 0, expiresAt: '', lastSessionDate: ''
+  }),
+  // linkedTransactionId: 5단계 가계부 수입 내역과 연결할 id
+  payments: () => ({ memberId: '', workplaceId: '', date: '', productName: '', amount: 0, sessionsAdded: 0, method: '카드', validUntil: '', linkedTransactionId: '', memo: '' }),
+  // 출석 기록: 4단계 일정관리에서 PT 수업 완료·노쇼 시 생성 (scheduleId로 일정과 연결)
+  sessions: () => ({ memberId: '', workplaceId: '', scheduleId: '', date: '', startTime: '', endTime: '', status: 'attended', lessonLogId: '', content: '', feedback: '' }),
+  // exercises: [{ name, weight, sets, reps }]
+  lessonLogs: () => ({ memberId: '', workplaceId: '', date: '', sessionId: '', exercises: [], condition: '', feedback: '' }),
+  memberBodyRecords: () => ({ memberId: '', date: '', weight: 0, skeletalMuscle: 0, bodyFatPercent: 0, bodyFatMass: 0, memo: '' }),
   schedules: () => ({ date: '', startTime: '10:00', endTime: '11:00', type: 'pt', title: '', workplaceId: '', memberId: '', status: 'scheduled', memo: '', sessionId: '' }),
   transactions: () => ({ date: '', type: 'income', category: '기타', amount: 0, title: '', method: '계좌이체', workplaceId: '', linkedPaymentId: '', memo: '' }),
   profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [] }),

@@ -30,6 +30,7 @@ import {
 } from './workout.js';
 import { renderWorkplacesMenu, resetWorkplaceData, subscribeWorkplaceData } from './workplaces.js';
 import { openBackupModal, resetBackupState, subscribeBackupMeta } from './backup.js';
+import { renderMembersMenu, resetMembersData, subscribeMembersData } from './members.js';
 
 // =========================================================================
 // 4. SIDEBAR & MAIN MENU NAVIGATION STATE
@@ -78,6 +79,9 @@ function switchMainMenu(menuKey) {
   }
   if (menuKey === 'workplaces') {
     renderWorkplacesMenu();
+  }
+  if (menuKey === 'members') {
+    renderMembersMenu();
   }
   document.getElementById('mainScroll')?.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -270,6 +274,7 @@ function startAuthenticatedSession(user) {
 
   subscribeWorkplaceData();
   subscribeBackupMeta();
+  subscribeMembersData();
 }
 
 function showLoginScreen() {
@@ -278,6 +283,7 @@ function showLoginScreen() {
   db.setUser(null);
   resetWorkplaceData();
   resetBackupState();
+  resetMembersData();
   document.getElementById('authLoading').classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');

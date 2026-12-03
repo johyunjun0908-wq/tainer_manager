@@ -1437,4 +1437,13 @@ document.getElementById('view-workplaces').addEventListener('change', (e) => {
 });
 
 
-export { renderWorkplacesMenu, resetWorkplaceData, subscribeWorkplaceData };
+export {
+  fmtWon,
+  getWorkplace,
+  renderWorkplacesMenu,
+  resetWorkplaceData,
+  sortedWorkplaces,
+  subscribeWorkplaceData,
+  wpColor,
+  wpData
+};
