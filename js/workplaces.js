@@ -267,8 +267,13 @@ function resetWorkplaceData() {
   closeFormModal();
 }
 
+// 다른 메뉴(일정관리 등)가 근무지·시간표·근무 기록 변경을 알 수 있게 하는 알림 목록
+const wpChangeListeners = [];
+function addWorkplaceChangeListener(fn) { wpChangeListeners.push(fn); }
+
 function onWorkplaceDataChanged() {
   if (activeMenu === 'workplaces') renderWorkplacesMenu();
+  wpChangeListeners.forEach(fn => { try { fn(); } catch (e) { console.error('[workplaces listener]', e); } });
 }
 
 function fieldVal(id) {
@@ -1438,8 +1443,17 @@ document.getElementById('view-workplaces').addEventListener('change', (e) => {
 
 
 export {
+  addDays,
+  addWorkplaceChangeListener,
+  calcHours,
+  ensureLogMonthLoaded,
+  fmtHours,
   fmtWon,
+  getWeekStart,
   getWorkplace,
+  shiftValidOn,
+  sortShifts,
+  timeToMin,
   renderWorkplacesMenu,
   resetWorkplaceData,
   sortedWorkplaces,

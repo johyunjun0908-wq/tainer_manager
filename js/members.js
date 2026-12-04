@@ -61,7 +61,13 @@ const mbUI = {
   recordExercise: ''
 };
 
-const mbOnChange = () => { if (activeMenu === 'members') renderMembersMenu(); };
+// 다른 메뉴(일정관리 등)가 회원 데이터 변경을 알 수 있게 하는 알림 목록
+const mbChangeListeners = [];
+function addMembersChangeListener(fn) { mbChangeListeners.push(fn); }
+const mbOnChange = () => {
+  if (activeMenu === 'members') renderMembersMenu();
+  mbChangeListeners.forEach(fn => { try { fn(); } catch (e) { console.error('[members listener]', e); } });
+};
 const mbPayments = createRangedCollection({ collection: COLLECTIONS.payments, onChange: mbOnChange });
 const mbSessions = createRangedCollection({ collection: COLLECTIONS.sessions, onChange: mbOnChange });
 const mbLessons = createRangedCollection({ collection: COLLECTIONS.lessonLogs, onChange: mbOnChange });
@@ -202,11 +208,13 @@ async function computeMemberAggregate(member, change = null) {
 }
 
 // 기록 하나를 저장/삭제하면서 회원 집계값도 같은 일괄 쓰기로 저장
-async function writeRecordWithAggregate(member, collection, id, data) {
+// extraOps: 같은 일괄 쓰기에 함께 넣을 작업 (예: 일정관리에서 수업 기록을 쓸 때 일정·출석 기록에 연결 id 저장)
+async function writeRecordWithAggregate(member, collection, id, data, extraOps = []) {
   const updated = await computeMemberAggregate(member, { collection, id, data });
   const ops = [
     data ? { type: 'set', collection, id, data: { ...data, id } } : { type: 'remove', collection, id },
-    { type: 'set', collection: COLLECTIONS.members, id: member.id, data: updated }
+    { type: 'set', collection: COLLECTIONS.members, id: member.id, data: updated },
+    ...extraOps
   ];
   db.batchWrite(ops).catch(() => {});
 }
@@ -513,11 +521,13 @@ function exerciseRowHtml(ex = {}) {
     </div>`;
 }
 
-function openLessonForm(memberId, lessonId = null) {
+// link: 일정관리에서 완료한 PT 수업으로부터 열 때 { date, workplaceId, session, schedule }
+//       → 수업 기록의 sessionId, 일정·출석 기록의 lessonLogId를 같은 일괄 쓰기로 연결
+function openLessonForm(memberId, lessonId = null, link = null) {
   const m = getMember(memberId);
   if (!m) return;
   const l = lessonId ? mbLessons.list.find(x => x.id === lessonId) : null;
-  const v = l || { date: todayStr(), workplaceId: m.workplaceId, exercises: [{}], condition: '보통', feedback: '' };
+  const v = l || { date: (link && link.date) || todayStr(), workplaceId: link ? link.workplaceId : m.workplaceId, exercises: [{}], condition: '보통', feedback: '' };
   const exList = (v.exercises && v.exercises.length) ? v.exercises : [{}];
   const bodyHtml = `
     <datalist id="mbExerciseList">${exerciseNameSuggestions(m.id).map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
@@ -578,13 +588,18 @@ function openLessonForm(memberId, lessonId = null) {
       memberId: m.id,
       workplaceId: mbField('lfmWorkplace'),
       date,
-      sessionId: l ? l.sessionId || '' : '',
+      sessionId: l ? l.sessionId || '' : ((link && link.session && link.session.id) || ''),
       exercises,
       condition: condEl ? condEl.dataset.cond : '',
       feedback
     };
     if (btn) btn.disabled = true;
-    await writeRecordWithAggregate(m, COLLECTIONS.lessonLogs, id, data);
+    const extraOps = [];
+    if (link && !l) {
+      if (link.schedule) extraOps.push({ type: 'set', collection: COLLECTIONS.schedules, id: link.schedule.id, data: { ...link.schedule, lessonLogId: id } });
+      if (link.session) extraOps.push({ type: 'set', collection: COLLECTIONS.sessions, id: link.session.id, data: { ...link.session, lessonLogId: id } });
+    }
+    await writeRecordWithAggregate(m, COLLECTIONS.lessonLogs, id, data, extraOps);
     closeFormModal();
     showToast(l ? '수업 기록을 수정했습니다.' : '수업 기록을 저장했습니다.');
   };
@@ -1203,4 +1218,16 @@ document.getElementById('view-members').addEventListener('change', (e) => {
   if (body) body.innerHTML = memberListBodyHtml();
 });
 
-export { renderMembersMenu, resetMembersData, subscribeMembersData };
+export {
+  addMembersChangeListener,
+  computeMemberAggregate,
+  getMember,
+  mbData,
+  mbLessons,
+  mbSessions,
+  memberStats,
+  openLessonForm,
+  renderMembersMenu,
+  resetMembersData,
+  subscribeMembersData
+};

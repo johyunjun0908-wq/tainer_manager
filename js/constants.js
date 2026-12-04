@@ -273,7 +273,8 @@ const COLLECTION_DEFAULTS = {
     completedSessions: 0,
     ptRevenue: 0,
     memo: '',
-    sourceShiftId: ''
+    sourceShiftId: '',
+    fromSchedule: false // 일정관리에서 "근무 완료"로 만든 기록이면 true → 그날 완료한 PT 수가 수업 수에 자동 반영
   }),
   members: () => ({
     name: '', phone: '', gender: '', birthDate: '', workplaceId: '', registeredAt: '',
@@ -289,7 +290,9 @@ const COLLECTION_DEFAULTS = {
   // exercises: [{ name, weight, sets, reps }]
   lessonLogs: () => ({ memberId: '', workplaceId: '', date: '', sessionId: '', exercises: [], condition: '', feedback: '' }),
   memberBodyRecords: () => ({ memberId: '', date: '', weight: 0, skeletalMuscle: 0, bodyFatPercent: 0, bodyFatMass: 0, memo: '' }),
-  schedules: () => ({ date: '', startTime: '10:00', endTime: '11:00', type: 'pt', title: '', workplaceId: '', memberId: '', status: 'scheduled', memo: '', sessionId: '' }),
+  // 일정 (4단계). type: pt(PT 수업) / workout(개인 운동) / personal(개인 일정). 근무는 시간표(workShifts)에서 화면에만 자동 생성
+  // status(PT): scheduled 예정 / completed 완료 / noshow 노쇼 / canceled 취소. 완료·노쇼면 sessionId(출석 기록)가 있고 잔여 1회 차감됨
+  schedules: () => ({ date: '', startTime: '10:00', endTime: '11:00', type: 'pt', title: '', workplaceId: '', memberId: '', status: 'scheduled', memo: '', sessionId: '', lessonLogId: '', repeatGroupId: '' }),
   transactions: () => ({ date: '', type: 'income', category: '기타', amount: 0, title: '', method: '계좌이체', workplaceId: '', linkedPaymentId: '', memo: '' }),
   profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [] }),
   certificates: () => ({ name: '', issuer: '', acquiredDate: '', expiryDate: '', memo: '' }),

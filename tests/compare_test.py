@@ -16,7 +16,7 @@ def P(col, id):
 SEED = {
     P('workplaces', 'wp_a'): {'id': 'wp_a', 'name': 'A짐', 'type': '헬스장', 'status': '근무 중', 'colorIndex': 1, 'payType': 'hourly', 'hourlyRate': 20000, 'payDay': 25, 'schemaVersion': 1},
     P('workplaces', 'wp_b'): {'id': 'wp_b', 'name': 'B박스', 'type': '크로스핏·역도 박스', 'status': '근무 중', 'colorIndex': 2, 'payType': 'perSession', 'sessionRate': 50000, 'payDay': 10, 'schemaVersion': 1},
-    P('workShifts', 'sh_1'): {'id': 'sh_1', 'workplaceId': 'wp_a', 'dayOfWeek': 4, 'startTime': '09:00', 'endTime': '13:00', 'taskType': 'PT 수업'},
+    P('workShifts', 'sh_1'): {'id': 'sh_1', 'workplaceId': 'wp_a', 'dayOfWeek': (__import__('datetime').date.today().weekday() + 1) % 7, 'startTime': '09:00', 'endTime': '13:00', 'taskType': 'PT 수업'},
     P('workShifts', 'sh_2'): {'id': 'sh_2', 'workplaceId': 'wp_b', 'dayOfWeek': 1, 'startTime': '18:00', 'endTime': '21:00', 'taskType': '그룹 수업'},
 }
 logs = [('lg1', 'wp_a', '2026-12-01', 4, 2), ('lg2', 'wp_a', '2026-11-15', 5, 3), ('lg3', 'wp_b', '2026-10-05', 3, 4),
@@ -196,7 +196,7 @@ with sync_playwright() as p:
         out = []
         for k, v in store.items():
             col = k.split('/')[2]
-            v = {kk: vv for kk, vv in v.items() if kk not in ('id', 'createdAt', 'updatedAt', 'sourceShiftId', 'workplaceId')} if isinstance(v, dict) else v
+            v = {kk: vv for kk, vv in v.items() if kk not in ('id', 'createdAt', 'updatedAt', 'sourceShiftId', 'workplaceId', 'fromSchedule')} if isinstance(v, dict) else v
             if col == 'workoutData':
                 v = {kk: vv for kk, vv in v.items() if kk in ('settings', 'templates', 'logs')}
                 v['notes'] = [n.get('text') for n in store[k].get('notes', [])]
