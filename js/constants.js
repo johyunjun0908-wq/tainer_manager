@@ -304,10 +304,14 @@ const COLLECTION_DEFAULTS = {
   ledgerMonthly: () => ({ month: '', income: 0, expense: 0, count: 0, byCategory: {}, byWorkplace: {} }),
   recurringItems: () => ({ title: '', type: 'expense', category: '보험·세금', amount: 0, dayOfMonth: 1, method: '계좌이체', workplaceId: '', memo: '', active: true, startMonth: '', lastGeneratedMonth: '' }),
   ledgerSettings: () => ({ incomeCategories: [], expenseCategories: [] }),
-  profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [] }),
+  // profile/main: customTaskTypes는 근무지 메뉴(업무 종류)가 사용 — 저장할 때 항상 기존 값과 합쳐서 저장
+  // photo: 작게 줄인 JPEG data URL (Firebase Storage 안 씀), careers: [{ from, to, workplace, content }], prExercises: PR 종목 목록
+  profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [], photo: '', specialties: '', careers: [], prExercises: [] }),
   certificates: () => ({ name: '', issuer: '', acquiredDate: '', expiryDate: '', memo: '' }),
-  prRecords: () => ({ exerciseId: '', name: '', weight: 0, unit: 'kg', achievedDate: '', memo: '' }),
-  bodyRecords: () => ({ date: '', weight: 0, skeletalMuscle: 0, bodyFat: 0, memo: '' }),
+  // PR 기록: reps = 몇 RM인지 (1, 3, 5 …), source: manual / workout(운동 메뉴 기록에서 자동 제안)
+  prRecords: () => ({ exerciseId: '', name: '', weight: 0, reps: 1, unit: 'kg', date: '', memo: '', source: 'manual' }),
+  // 트레이너 본인 신체 기록 (회원 체성분은 memberBodyRecords)
+  bodyRecords: () => ({ date: '', weight: 0, bodyFatPercent: 0, skeletalMuscle: 0, memo: '' }),
   workoutData: () => defaultWorkoutState()
 };
 

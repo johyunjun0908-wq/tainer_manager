@@ -1228,6 +1228,7 @@ document.getElementById('view-members').addEventListener('change', (e) => {
 
 export {
   addMembersChangeListener,
+  lineChartHtml,
   computeMemberAggregate,
   getMember,
   mbData,

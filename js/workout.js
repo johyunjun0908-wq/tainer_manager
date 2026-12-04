@@ -122,14 +122,23 @@ function resetTimer() {
   updateTimerUI();
 }
 
+// 운동 기록이 저장될 때 알림 받을 함수 목록 (내 정보 메뉴의 PR 갱신 제안에서 사용)
+const workoutSaveListeners = [];
+function addWorkoutSaveListener(fn) { workoutSaveListeners.push(fn); }
+function notifyWorkoutSaved() {
+  workoutSaveListeners.forEach(fn => { try { fn(state); } catch (e) { console.error('[workout save listener]', e); } });
+}
+
 function saveWorkoutState(immediate = true) {
   clearTimeout(memoSaveTimer);
   if (immediate) {
     db.save(COLLECTIONS.workoutData, state, 'main').catch(() => {});
+    notifyWorkoutSaved();
   } else {
     setSaveStatus('saving');
     memoSaveTimer = setTimeout(() => {
       db.save(COLLECTIONS.workoutData, state, 'main').catch(() => {});
+      notifyWorkoutSaved();
     }, 650);
   }
 }
@@ -1248,6 +1257,7 @@ document.getElementById('resetAllBtn').addEventListener('click', () => {
 
 
 export {
+  addWorkoutSaveListener,
   getWorkoutExerciseNames,
   applyRemoteWorkoutState,
   getLegacyLocalWorkoutData,

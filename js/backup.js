@@ -41,7 +41,7 @@ const COLLECTION_LABELS = {
   ledgerSettings: '가계부 분류 설정',
   certificates: '자격증',
   prRecords: 'PR 기록',
-  bodyRecords: '신체 기록'
+  bodyRecords: '내 신체 기록'
 };
 
 const backupState = {
@@ -342,4 +342,9 @@ function openBackupModal() {
   });
 }
 
-export { openBackupModal, resetBackupState, subscribeBackupMeta };
+// 전체 백업에 들어가는 항목의 한글 이름 목록 (내 정보 → 데이터 관리에서 표시)
+function backupCollectionLabels() {
+  return backupCollections().map(labelOf);
+}
+
+export { backupCollectionLabels, lastBackupText, openBackupModal, resetBackupState, subscribeBackupMeta };
