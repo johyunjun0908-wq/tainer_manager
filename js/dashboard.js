@@ -9,7 +9,7 @@ import { addDays, calcHours, fmtHours, fmtWon, getWeekStart, getWorkplace, shift
 import { getMember, mbData, memberStats, openMemberDetail, setMemberListFilter } from './members.js';
 import { PT_STATUS, focusScheduleDay, itemsFor } from './schedule.js';
 import { monthTotals, setLedgerMonth, settlementPaid } from './ledger.js';
-import { certStatus, pfData, recentPrs, setProfileTab } from './profile.js';
+import { certStatus, pfData, recentPrs, setProfileTab, workoutDataSize } from './profile.js';
 import { backupAlertInfo, openBackupModal } from './backup.js';
 import { shiftMonth, monthLabelKo } from './rangeLoader.js';
 
@@ -81,6 +81,10 @@ function alertsCard() {
   const lines = [];
   if (bk.stale) {
     lines.push(`<button type="button" class="db-alert warn" data-db-go="backup"><span>💾</span><span><b>${bk.days === null ? '아직 백업한 적이 없어요' : `마지막 백업 후 ${bk.days}일 지났어요`}</b><small>눌러서 전체 데이터를 백업하세요</small></span></button>`);
+  }
+  const ws = workoutDataSize();
+  if (ws && ws.level === 'danger') {
+    lines.push(`<button type="button" class="db-alert danger" data-db-go="data"><span>🏋️</span><span><b>운동 데이터가 ${ws.pct.toFixed(0)}% 찼어요</b><small>문서 한도(1MB) 전에 월별 분리가 필요해요</small></span></button>`);
   }
   certs.forEach(({ c, s }) => {
     lines.push(`<div class="db-alert ${s.key === 'expired' ? 'danger' : 'warn'}"><span>📜</span><span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(s.label)} · ${fmtDate(c.expiryDate)}</small></span></div>`);
@@ -258,6 +262,7 @@ function go(target) {
     case 'members-dormant': setMemberListFilter('dormant'); switchMainMenu('members'); break;
     case 'pr': setProfileTab('pr'); switchMainMenu('profile'); break;
     case 'certs': setProfileTab('certs'); switchMainMenu('profile'); break;
+    case 'data': setProfileTab('data'); switchMainMenu('profile'); break;
     case 'backup': openBackupModal(); break;
     default: break;
   }

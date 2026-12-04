@@ -72,9 +72,25 @@ function notify() { setTimeout(() => listeners.forEach(l => { if (l.started) fir
 export function onSnapshot(ref, cb, errCb) {
   const l = { ref, cb, errCb };
   listeners.add(l);
+  // 새 기기 흉내: 처음엔 빈 캐시에서 "문서 없음"(fromCache) → 잠시 뒤 서버 응답
+  if (ref.kind === 'doc' && localStorage.getItem('__fakeCacheFirst') === '1') {
+    setTimeout(() => {
+      if (!listeners.has(l)) return;
+      cb({ id: ref.id, exists: () => false, data: () => undefined, metadata: { hasPendingWrites: false, fromCache: true } });
+      setTimeout(() => { if (listeners.has(l)) { l.started = true; fire(l, true); } }, 400);
+    }, 5);
+    return () => listeners.delete(l);
+  }
   setTimeout(() => { if (listeners.has(l)) { l.started = true; fire(l, true); } }, 5);
   return () => listeners.delete(l);
 }
+
+// 다른 기기 흉내: 같은 브라우저의 다른 탭(페이지)이 저장하면 이 탭에도 반영
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  try { store = JSON.parse(e.newValue || '{}'); } catch (err) { return; }
+  notify();
+});
 export async function setDoc(ref, data) { store[ref.path] = clone(data); persist(); notify(); }
 export async function deleteDoc(ref) { delete store[ref.path]; persist(); notify(); }
 export function writeBatch() {

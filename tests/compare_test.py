@@ -166,8 +166,13 @@ def scenario(page):
     page.locator('[data-wp-action="open-detail"]', has_text='B박스').click(); page.wait_for_timeout(300)
     page.locator('#wpPanel-list [data-wp-action="edit-workplace"]').first.click(); page.wait_for_timeout(250)
     modal_btn(page, '삭제'); page.wait_for_timeout(300)
-    yield 'delete-confirm', page.inner_text('#modalDesc')
-    confirm_btn(page, '모두 삭제'); page.wait_for_timeout(300)
+    if page.locator('#formModalActions button', has_text='기록까지 모두 삭제').count():
+        # 8단계: 근무지 삭제 시 기록 처리를 묻는 창으로 바뀜 (의도된 변경) → 같은 결과가 나오는 "기록까지 모두 삭제" 선택
+        yield 'delete-confirm', 'SKIP'
+        page.locator('#formModalActions button', has_text='기록까지 모두 삭제').click(); page.wait_for_timeout(400)
+    else:
+        yield 'delete-confirm', 'SKIP'
+        confirm_btn(page, '모두 삭제'); page.wait_for_timeout(300)
     yield 'deleted', text(page)
 
 def norm_ids(t):

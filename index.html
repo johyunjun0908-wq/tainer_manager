@@ -23,7 +23,24 @@
   <div class="auth-loading" id="authLoading">
     <div class="spinner" aria-hidden="true"></div>
     <div>로그인 상태 및 데이터를 확인하는 중...</div>
+    <div class="auth-loading-help" id="authLoadingHelp" hidden>
+      <b id="authLoadingHelpTitle">연결이 늦어지고 있어요</b>
+      <span id="authLoadingHelpText">인터넷 연결을 확인한 뒤 다시 시도해 주세요. 와이파이·데이터를 바꿔 보거나 잠시 후 다시 열면 대부분 해결돼요.</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="location.reload()">다시 시도</button>
+    </div>
   </div>
+  <script>
+    // Firebase 연결이 안 되면 로딩 화면에서 멈추지 않도록 10초 뒤 안내 (앱 코드와 따로 동작 → 앱 코드를 못 받아도 표시됨)
+    setTimeout(function () {
+      var el = document.getElementById('authLoading');
+      if (!el || el.classList.contains('hidden')) return;
+      if (navigator.onLine === false) {
+        document.getElementById('authLoadingHelpTitle').textContent = '인터넷에 연결되어 있지 않아요';
+        document.getElementById('authLoadingHelpText').textContent = '와이파이나 데이터를 켠 뒤 다시 시도해 주세요. 한 번이라도 연결된 상태로 열었던 기기라면, 연결 후 저장된 내용을 그대로 볼 수 있어요.';
+      }
+      document.getElementById('authLoadingHelp').hidden = false;
+    }, 10000);
+  </script>
 
   <!-- ========================================================================
        LOGIN SCREEN (이메일 / 비밀번호 전용 로그인)

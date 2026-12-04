@@ -40,11 +40,13 @@
   - 일부만 불러온 데이터를 "전부" 지워야 할 때(예: 근무지 삭제 시 근무 기록)는 `db.loadWhere`로 전체를 조회해서 지운다.
 
 - 새 컬렉션은 `constants.js`의 `COLLECTIONS`에 추가하면 전체 백업에 자동 포함된다. `backup.js`의 `COLLECTION_LABELS`에 한글 이름도 추가.
+- 로그아웃은 signOut 후 페이지를 새로 불러온다(`app.js`). 화면에 이전 사용자 데이터가 남지 않게 하기 위함.
+- 운동 데이터 첫 구독에서 캐시가 준 "문서 없음"(`meta.fromCache`)으로는 기본값을 저장하지 않는다(서버 데이터 덮어쓰기 방지).
 - 단계가 끝날 때마다 `docs/00_인수인계.md`(완료된 단계, 컬렉션 표)를 최신으로 고쳐서 같이 커밋한다.
 
 ## 테스트
 - 커밋 전 브라우저 테스트(가짜 Firebase)로 확인한다. `tests/fake/`에 Firebase App·Auth·Firestore 가짜 모듈이 있고,
-  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/dashboard_test.py`: 대시보드 테스트(이전 버전 폴더를 3번째 인자로 주면 읽기 횟수 비교), `tests/profile_test.py`: 내 정보 테스트, `tests/ledger_test.py`: 가계부 테스트, `tests/schedule_test.py`: 일정관리 테스트, `tests/pwa_test.py`: 홈 화면 앱·노치 대응 테스트, `tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
+  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/final_test.py`: 8단계 전체 점검(새로고침 유지·두 기기 동기화·로그아웃·연동·이전 데이터·백업 복원·모바일·연결 실패 안내·새 기기 덮어쓰기 방지), `tests/dashboard_test.py`: 대시보드 테스트(이전 버전 폴더를 3번째 인자로 주면 읽기 횟수 비교), `tests/profile_test.py`: 내 정보 테스트, `tests/ledger_test.py`: 가계부 테스트, `tests/schedule_test.py`: 일정관리 테스트, `tests/pwa_test.py`: 홈 화면 앱·노치 대응 테스트, `tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
 
 ## 사용자와 작업 방식
 - 사용자는 코드를 직접 다루지 않는다. 설명은 한국어로 쉽게, 바뀐 점과 확인할 순서만 짧게.

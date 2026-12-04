@@ -224,7 +224,9 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
     async () => {
       db.clearListeners();
       if (auth) await signOut(auth);
-      showToast('로그아웃되었습니다.');
+      // 화면(숨겨진 메뉴 포함)과 메모리에 이전 데이터가 남지 않도록 페이지를 새로 불러온다
+      try { sessionStorage.setItem('tm_logged_out', '1'); } catch (e) { /* 무시 */ }
+      window.location.reload();
     }
   );
 });
@@ -273,6 +275,10 @@ function startAuthenticatedSession(user) {
       updateWorkoutPeriodLabel();
     }
 
+    // 처음 여는 기기에서 서버 응답 전(빈 캐시)에 "데이터 없음"으로 판단해 기본값을 저장하면
+    // 서버의 실제 운동 데이터를 덮어쓸 수 있으므로, 캐시에서 온 "없음"은 서버 응답을 기다린다
+    if (!firstLoadHandled && !meta.exists && meta.fromCache) return;
+
     if (!firstLoadHandled) {
       firstLoadHandled = true;
       if (!meta.exists) {
@@ -310,6 +316,12 @@ function showLoginScreen() {
   document.getElementById('authLoading').classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
+  try {
+    if (sessionStorage.getItem('tm_logged_out')) {
+      sessionStorage.removeItem('tm_logged_out');
+      showToast('로그아웃되었습니다.');
+    }
+  } catch (e) { /* 무시 */ }
 }
 
 try {

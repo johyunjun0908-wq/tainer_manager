@@ -818,6 +818,39 @@ function tabBodyHtml() {
     </div>`;
 }
 
+// 운동 데이터 문서(workoutData/main) 크기 — Firestore 문서 한도 1MB(1,048,576바이트)에 얼마나 찼는지
+const FIRESTORE_DOC_LIMIT = 1048576;
+function workoutDataSize() {
+  if (!workoutState) return null;
+  let bytes = 0;
+  try { bytes = new TextEncoder().encode(JSON.stringify(workoutState)).length; } catch (e) { return null; }
+  const logDates = Object.keys(workoutState.logs || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const pct = (bytes / FIRESTORE_DOC_LIMIT) * 100;
+  // 하루 기록당 평균 크기로 한도까지 남은 기간 추정
+  let yearsLeft = null;
+  if (logDates.length >= 7) {
+    const perDay = bytes / logDates.length;
+    const daysSpan = Math.max(1, (parseDateStr(logDates[logDates.length - 1]) - parseDateStr(logDates[0])) / 86400000);
+    const logsPerYear = (logDates.length / daysSpan) * 365;
+    yearsLeft = ((FIRESTORE_DOC_LIMIT * 0.9 - bytes) / (perDay * logsPerYear));
+  }
+  return { bytes, pct, days: logDates.length, first: logDates[0] || '', yearsLeft, level: pct >= 70 ? 'danger' : pct >= 50 ? 'warn' : 'ok' };
+}
+
+function workoutSizeHtml() {
+  const s = workoutDataSize();
+  if (!s) return '';
+  const kb = (s.bytes / 1024).toFixed(s.bytes < 10240 ? 1 : 0);
+  return `
+    <div class="pf-size ${s.level}">
+      <div class="pf-size-top"><b>운동 데이터 크기</b><span class="tabular">${kb}KB / 1,024KB (${s.pct.toFixed(1)}%)</span></div>
+      <div class="pf-size-bar"><span style="width:${Math.min(100, Math.max(1, s.pct))}%;"></span></div>
+      <div class="pf-size-text">운동 메뉴의 모든 기록(${s.days}일치${s.first ? `, ${fmtDate(s.first)}부터` : ''})이 문서 하나에 저장돼요. Firestore 문서 하나는 최대 1MB까지예요.
+        ${s.level === 'ok' ? `지금 속도라면 ${s.yearsLeft !== null ? `약 ${Math.max(0, Math.floor(s.yearsLeft))}년 이상` : '한참 동안'} 여유가 있어요.` : s.level === 'warn' ? '절반을 넘었어요. 운동 기록을 월별로 나눠 저장하는 작업을 미리 해 두는 게 좋아요.' : '70%를 넘었어요. 저장이 실패하기 전에 운동 기록을 월별로 나누는 작업이 필요해요. Claude에게 "운동 기록 월별 분리"를 요청해 주세요.'}
+      </div>
+    </div>`;
+}
+
 function tabDataHtml() {
   return `
     <div class="card">
@@ -832,6 +865,7 @@ function tabDataHtml() {
       <div class="field-label" style="margin-top:14px;">백업에 들어가는 항목</div>
       <div class="pf-specs">${backupCollectionLabels().map(l => `<span class="badge badge-muted">${escapeHtml(l)}</span>`).join('')}</div>
       <div class="wp-hint" style="margin-top:10px;">사이드바 아래 "데이터 백업" 버튼과 같은 기능이에요. 7일에 한 번은 백업 파일을 받아 두세요. 운동 메뉴의 "운동 데이터 전용 백업"은 따로 그대로 있어요.</div>
+      ${workoutSizeHtml()}
     </div>`;
 }
 
@@ -899,4 +933,4 @@ function recentPrs(n = 3) {
 
 function setProfileTab(tab) { pfUI.tab = tab; }
 
-export { certStatus, pfData, recentPrs, renderProfileMenu, resetProfileData, setProfileTab, subscribeProfileData };
+export { workoutDataSize, certStatus, pfData, recentPrs, renderProfileMenu, resetProfileData, setProfileTab, subscribeProfileData };

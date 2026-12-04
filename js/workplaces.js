@@ -400,6 +400,13 @@ function openWorkplaceForm(id = null) {
       document.getElementById('wpfName').focus();
       return;
     }
+    // 금액·비율 칸에 음수나 숫자가 아닌 값이 있으면 안내 (예전에는 조용히 0으로 바뀜)
+    const badPay = ['wpf_baseSalary', 'wpf_hourlyRate', 'wpf_sessionRate', 'wpf_revenuePercent'].find(fid => {
+      const raw = fieldVal(fid);
+      return raw !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0);
+    });
+    if (badPay) { showToast('정산 금액·비율은 0 이상의 숫자로 입력해 주세요.'); document.getElementById(badPay)?.focus(); return; }
+    if (fieldVal('wpf_revenuePercent') !== '' && Number(fieldVal('wpf_revenuePercent')) > 100) { showToast('PT 매출 비율은 100% 이하로 입력해 주세요.'); return; }
     const payType = fieldVal('wpfPayType');
     const payDay = Math.min(31, Math.max(1, Math.round(toNum(fieldVal('wpfPayDay'), 25)) || 25));
     const data = {
@@ -482,24 +489,47 @@ async function confirmDeleteWorkplace(id) {
     console.error('[workLogs load for delete]', err);
     logs = wpData.logs.filter(l => l.workplaceId === id);
   }
-  openConfirmModal(
-    '근무지를 삭제할까요?',
-    `'${wp.name}'과(와) 연결된 근무 시간표 ${shifts.length}개, 근무 기록 ${logs.length}개가 함께 삭제되며 되돌릴 수 없습니다.\n\n기록을 남기고 싶다면 삭제 대신 근무지 정보에서 상태를 '종료'로 바꿔 주세요.`,
-    '모두 삭제',
-    'btn-danger',
-    () => {
-      const ops = [
-        { type: 'remove', collection: COLLECTIONS.workplaces, id },
-        ...shifts.map(s => ({ type: 'remove', collection: COLLECTIONS.workShifts, id: s.id })),
-        ...logs.map(l => ({ type: 'remove', collection: COLLECTIONS.workLogs, id: l.id }))
-      ];
-      wpBatch(ops);
-      closeFormModal();
-      wpUI.detailId = null;
-      renderWorkplacesMenu();
-      showToast('근무지와 연결된 기록을 삭제했습니다.');
-    }
-  );
+  // 연결된 근무 기록을 같이 지울지, 남길지 고르게 한다 (시간표는 근무지 없이는 쓸 수 없어 함께 삭제)
+  const finish = (msg) => {
+    closeFormModal();
+    wpUI.detailId = null;
+    renderWorkplacesMenu();
+    showToast(msg);
+  };
+  openFormModal({
+    title: `'${wp.name}' 근무지를 삭제할까요?`,
+    bodyHtml: `
+      <p class="text-secondary" style="margin:0 0 12px; line-height:1.6;">연결된 근무 기록을 같이 삭제할지, 남겨둘지 골라 주세요. 삭제는 되돌릴 수 없습니다.</p>
+      <div class="wp-info-grid">
+        <div class="wp-info-item"><div class="wp-info-label">근무 시간표</div><div class="wp-info-val tabular">${shifts.length}개 (함께 삭제)</div></div>
+        <div class="wp-info-item"><div class="wp-info-label">근무 기록</div><div class="wp-info-val tabular">${logs.length}개</div></div>
+      </div>
+      <div class="wp-hint" style="margin-top:10px;">기록을 남기면 근무 기록·PT 일정·가계부 내역은 그대로 두고 "삭제된 근무지"로 표시돼요. 그만둔 근무지라면 삭제 대신 근무지 정보에서 상태를 '종료'로 바꾸는 것도 방법이에요.</div>`,
+    actions: [
+      { label: '취소', className: 'btn-secondary', alignLeft: true, onClick: closeFormModal },
+      {
+        label: '근무지만 삭제 (기록 남김)', className: 'btn-secondary',
+        onClick: () => {
+          wpBatch([
+            { type: 'remove', collection: COLLECTIONS.workplaces, id },
+            ...shifts.map(s => ({ type: 'remove', collection: COLLECTIONS.workShifts, id: s.id }))
+          ]);
+          finish('근무지를 삭제했습니다. 근무 기록은 남겨두었습니다.');
+        }
+      },
+      {
+        label: `기록까지 모두 삭제 (${logs.length}개)`, className: 'btn-danger',
+        onClick: () => {
+          wpBatch([
+            { type: 'remove', collection: COLLECTIONS.workplaces, id },
+            ...shifts.map(s => ({ type: 'remove', collection: COLLECTIONS.workShifts, id: s.id })),
+            ...logs.map(l => ({ type: 'remove', collection: COLLECTIONS.workLogs, id: l.id }))
+          ]);
+          finish('근무지와 연결된 기록을 삭제했습니다.');
+        }
+      }
+    ]
+  });
 }
 
 // ---------- 근무 시간표 등록·수정 ----------
@@ -737,6 +767,11 @@ function openLogForm(logId = null, preset = {}) {
     if (!date) { showToast('날짜를 입력해 주세요.'); return; }
     if (timeToMin(start) === null || timeToMin(end) === null) { showToast('실제 시작·종료 시간을 입력해 주세요.'); return; }
     if (start === end) { showToast('시작 시간과 종료 시간이 같습니다.'); return; }
+    const badNum = ['lfSessions', 'lfRevenue'].find(fid => {
+      const raw = fieldVal(fid);
+      return raw !== '' && (!Number.isFinite(Number(raw)) || Number(raw) < 0);
+    });
+    if (badNum) { showToast(badNum === 'lfSessions' ? '진행한 수업 수는 0 이상의 숫자로 입력해 주세요.' : 'PT 매출은 0 이상의 금액으로 입력해 주세요.'); return; }
     const data = {
       ...(log || {}),
       workplaceId,
