@@ -3,6 +3,7 @@
 import { COLLECTIONS, generateId, normalizeRecord } from './constants.js';
 import {
   closeFormModal,
+  emitDataChanged,
   escapeHtml,
   formatDateStr,
   openConfirmModal,
@@ -274,6 +275,7 @@ function addWorkplaceChangeListener(fn) { wpChangeListeners.push(fn); }
 function onWorkplaceDataChanged() {
   if (activeMenu === 'workplaces') renderWorkplacesMenu();
   wpChangeListeners.forEach(fn => { try { fn(); } catch (e) { console.error('[workplaces listener]', e); } });
+  emitDataChanged();
 }
 
 function fieldVal(id) {

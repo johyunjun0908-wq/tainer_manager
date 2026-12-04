@@ -186,6 +186,8 @@ with sync_playwright() as p:
         snaps[site + '_reads'] = page.evaluate('window.__fakeReads')
         ctx.close()
     for (n1, t1), (n2, t2) in zip(snaps['orig'], snaps['split']):
+        if n1 == 'dashboard':  # 7단계부터 대시보드는 원본의 '준비 중' 화면과 다름 (의도된 변경)
+            continue
         if norm_ids(t1) != norm_ids(t2):
             results['diffs'].append({'step': n1, 'orig': t1[:3000], 'split': t2[:3000]})
     if len(snaps['orig']) != len(snaps['split']):

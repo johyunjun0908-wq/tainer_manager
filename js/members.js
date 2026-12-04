@@ -9,6 +9,7 @@
 import { COLLECTIONS, generateId } from './constants.js';
 import {
   closeFormModal,
+  emitDataChanged,
   escapeHtml,
   openConfirmModal,
   openFormModal,
@@ -68,6 +69,7 @@ function addMembersChangeListener(fn) { mbChangeListeners.push(fn); }
 const mbOnChange = () => {
   if (activeMenu === 'members') renderMembersMenu();
   mbChangeListeners.forEach(fn => { try { fn(); } catch (e) { console.error('[members listener]', e); } });
+  emitDataChanged();
 };
 const mbPayments = createRangedCollection({ collection: COLLECTIONS.payments, onChange: mbOnChange });
 const mbSessions = createRangedCollection({ collection: COLLECTIONS.sessions, onChange: mbOnChange });
@@ -1226,7 +1228,21 @@ document.getElementById('view-members').addEventListener('change', (e) => {
   if (body) body.innerHTML = memberListBodyHtml();
 });
 
+// 대시보드에서 회원 카드를 누르면 상태 필터를 건 목록으로
+function setMemberListFilter(status = 'all') {
+  mbUI.detailId = null;
+  mbUI.status = status;
+  mbUI.search = '';
+}
+
+function openMemberDetail(id) {
+  mbUI.detailId = id;
+  mbUI.tab = 'info';
+}
+
 export {
+  openMemberDetail,
+  setMemberListFilter,
   addMembersChangeListener,
   lineChartHtml,
   computeMemberAggregate,

@@ -2338,3 +2338,81 @@ input[type="number"] {
   .pf-pr-val { font-size: 22px; }
   .pf-total-val { font-size: 28px; }
 }
+
+/* ---------- 대시보드 (7단계 · js/dashboard.js) ---------- */
+.db-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.db-grid .card { margin-bottom: 0; }
+.db-wide { grid-column: span 2; }
+.db-card { cursor: pointer; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+.db-card:hover { box-shadow: var(--shadow-hover); border-color: var(--color-border-strong); }
+.db-card:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 118, 104, 0.24); }
+.db-go { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); font-size: 20px; font-weight: 700; }
+.db-go-text { font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
+.db-big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.db-sub { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); margin-top: 4px; }
+
+.db-today { display: grid; gap: 6px; }
+.db-today-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--color-surface-soft); border: 1px solid var(--color-border); }
+.db-today-row.canceled { opacity: 0.55; }
+.db-today-row.canceled b { text-decoration: line-through; }
+.db-today-time { font-weight: 800; font-size: 14px; min-width: 88px; }
+.db-today-time small { font-weight: 600; color: var(--color-text-muted); margin-left: 2px; }
+.db-today-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.db-today-main small { font-size: 12px; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.db-alerts { display: grid; gap: 8px; }
+.db-alert { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; font: inherit; color: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface-soft); }
+.db-alert span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.db-alert small { font-size: 12px; color: var(--color-text-secondary); }
+.db-alert.warn { background: var(--color-warning-bg); border-color: var(--color-warning-border); }
+.db-alert.danger { background: var(--color-danger-bg); border-color: var(--color-danger-border); }
+button.db-alert { cursor: pointer; }
+.db-ok { display: flex; flex-direction: column; gap: 4px; font-weight: 700; color: var(--color-success); padding: 6px 2px; }
+.db-ok small { font-weight: 600; color: var(--color-text-secondary); }
+
+.db-net { padding: 12px 14px; border-radius: 14px; background: var(--color-dark); color: #FFFFFF; margin-bottom: 12px; }
+.db-net .wp-metric-label { color: rgba(255, 255, 255, 0.72); }
+.db-net .db-sub, .db-net .text-muted { color: rgba(255, 255, 255, 0.7); }
+.db-net .mb-up { color: var(--color-accent-lime); }
+.db-net .mb-down { color: #FFB4A3; }
+.db-net-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 2px; }
+.db-money-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.db-money { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+.db-bar { display: flex; gap: 2px; height: 12px; border-radius: 9999px; overflow: hidden; background: var(--color-surface-soft); margin: 12px 0 8px; }
+.db-seg { display: block; height: 100%; min-width: 4px; }
+.db-legend { display: grid; gap: 4px; }
+.db-leg-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; font-size: 13px; }
+.db-leg-row .text-muted { text-align: right; font-size: 12px; }
+
+.db-st { display: grid; gap: 6px; margin-top: 10px; }
+.db-st-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.db-st-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.db-st-main small { font-size: 12px; color: var(--color-text-secondary); }
+.db-st-row > .tabular { font-weight: 800; white-space: nowrap; }
+
+.db-mem-group + .db-mem-group { margin-top: 12px; }
+.db-mem-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; font-size: 13.5px; margin-bottom: 6px; }
+.db-mem-head small { font-weight: 600; color: var(--color-text-muted); }
+.db-mem { display: flex; justify-content: space-between; width: 100%; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--color-border); padding: 7px 2px; cursor: pointer; font-size: 13.5px; }
+.db-mem:hover { background: var(--color-surface-soft); }
+.db-mem span:first-child { font-weight: 700; }
+.db-mem span:last-child { color: var(--color-text-secondary); font-weight: 600; }
+.db-more, .db-none { font-size: 12px; padding: 4px 2px; }
+
+.db-pr { display: grid; gap: 8px; }
+.db-pr-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--color-surface-soft); border: 1px solid var(--color-border); }
+.db-pr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.db-pr-main small { font-size: 12px; color: var(--color-text-secondary); }
+.db-pr-val { font-size: 18px; font-weight: 800; }
+.db-pr-inc { font-size: 12px; font-weight: 800; }
+
+@media (max-width: 1100px) {
+  .db-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .db-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .db-wide { grid-column: auto; }
+  .db-big { font-size: 26px; }
+  .db-today-time { min-width: 76px; font-size: 13.5px; }
+}

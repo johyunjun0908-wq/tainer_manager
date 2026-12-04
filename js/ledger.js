@@ -9,6 +9,7 @@
 import { COLLECTIONS, generateId } from './constants.js';
 import {
   closeFormModal,
+  emitDataChanged,
   escapeHtml,
   openConfirmModal,
   openFormModal,
@@ -57,6 +58,7 @@ const lgUI = {
 const lgOnChange = () => {
   if (activeMenu === 'finance') renderLedgerMenu();
   scheduleHeal();
+  emitDataChanged();
 };
 const lgTx = createRangedCollection({ collection: COLLECTIONS.transactions, onChange: lgOnChange });
 let monthlyUnsub = null;
@@ -1066,4 +1068,11 @@ document.getElementById('view-finance').addEventListener('change', (e) => {
   renderLedgerMenu(true);
 });
 
-export { buildPaymentTxOps, buildPaymentsRemovalOps, renderLedgerMenu, resetLedgerData, subscribeLedgerData };
+// 대시보드용: 그 근무지·그 달 정산으로 이미 기록된 입금 합계
+function settlementPaid(workplaceId, mk) {
+  return lgTx.list.filter(t => t.source === 'settlement' && t.settlementMonth === mk && t.workplaceId === workplaceId).reduce((s, t) => s + num(t.amount), 0);
+}
+
+function setLedgerMonth(mk) { lgUI.month = mk; }
+
+export { buildPaymentTxOps, buildPaymentsRemovalOps, monthTotals, renderLedgerMenu, resetLedgerData, setLedgerMonth, settlementPaid, subscribeLedgerData };

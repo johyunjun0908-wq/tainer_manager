@@ -10,6 +10,7 @@
 import { COLLECTIONS, generateId, normalizeRecord } from './constants.js';
 import {
   closeFormModal,
+  emitDataChanged,
   escapeHtml,
   openConfirmModal,
   openFormModal,
@@ -48,7 +49,7 @@ const pfData = { profile: null, certs: [], prs: [], prsLoaded: false, certsLoade
 const pfUI = { tab: 'profile', bodyMetric: 'weight' };
 let certToastShown = false;
 
-const pfOnChange = () => { if (activeMenu === 'profile') renderProfileMenu(); };
+const pfOnChange = () => { if (activeMenu === 'profile') renderProfileMenu(); emitDataChanged(); };
 const pfBody = createRangedCollection({ collection: COLLECTIONS.bodyRecords, onChange: pfOnChange });
 
 // ---------- 도우미 ----------
@@ -881,4 +882,21 @@ document.getElementById('view-profile').addEventListener('click', (e) => {
   }
 });
 
-export { renderProfileMenu, resetProfileData, subscribeProfileData };
+// 대시보드용: 최근에 갱신한 PR (그 시점에 그 종목 최고 무게였던 기록) n개
+function recentPrs(n = 3) {
+  const byName = new Map();
+  pfData.prs.forEach(r => { const k = normName(r.name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(r); });
+  const out = [];
+  byName.forEach(list => {
+    list.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
+    let best = 0;
+    list.forEach(r => {
+      if (num(r.weight) > best) { out.push({ ...r, increase: best ? num(r.weight) - best : null }); best = num(r.weight); }
+    });
+  });
+  return out.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, n);
+}
+
+function setProfileTab(tab) { pfUI.tab = tab; }
+
+export { certStatus, pfData, recentPrs, renderProfileMenu, resetProfileData, setProfileTab, subscribeProfileData };

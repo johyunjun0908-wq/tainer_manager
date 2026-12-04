@@ -202,25 +202,9 @@
       <div class="main-scroll" id="mainScroll">
         <div class="main-container">
 
-          <!-- MENU 1: 대시보드 (준비 중) -->
+          <!-- MENU 1: 대시보드 (7단계 · js/dashboard.js) -->
           <section class="menu-view active" id="view-dashboard">
-            <div class="card">
-              <div class="empty-state">
-                <div class="empty-icon">
-                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>
-                  </svg>
-                </div>
-                <span class="badge badge-primary" style="margin-bottom:10px;">준비 중</span>
-                <h2 class="empty-title">대시보드 화면을 준비하고 있습니다</h2>
-                <p class="empty-desc">
-                  오늘의 근무·PT 수업·역도 훈련 일정과 이번 달 수입·지출, 예상 정산 요약을 한눈에 모아서 보여드릴 예정입니다.
-                </p>
-                <button type="button" class="btn btn-lime" data-jump-menu="workout">
-                  운동 메뉴 바로가기 →
-                </button>
-              </div>
-            </div>
+            <div id="dbRoot"></div>
           </section>
 
           <!-- MENU 2: 일정관리 (4단계 · js/schedule.js) -->

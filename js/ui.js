@@ -162,6 +162,15 @@ function openFormModal({ title, bodyHtml, actions, onMount }) {
   if (onMount) onMount(body);
 }
 
+// ---------- 데이터 변경 알림 (대시보드가 다른 메뉴가 이미 불러온 데이터를 다시 그리는 데 사용) ----------
+const dataChangeListeners = [];
+let dataChangeTimer = null;
+function onDataChanged(fn) { dataChangeListeners.push(fn); }
+function emitDataChanged() {
+  clearTimeout(dataChangeTimer);
+  dataChangeTimer = setTimeout(() => dataChangeListeners.forEach(fn => { try { fn(); } catch (e) { console.error('[data listener]', e); } }), 120);
+}
+
 function closeFormModal() {
   document.getElementById('formModalBackdrop')?.classList.remove('open');
 }
@@ -170,6 +179,8 @@ document.getElementById('formModalCloseBtn').addEventListener('click', closeForm
 
 export {
   closeFormModal,
+  emitDataChanged,
+  onDataChanged,
   openFormModal,
   copyToClipboard,
   daysBetween,

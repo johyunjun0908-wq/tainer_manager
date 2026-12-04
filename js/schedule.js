@@ -8,6 +8,7 @@
 import { COLLECTIONS, generateId } from './constants.js';
 import {
   closeFormModal,
+  emitDataChanged,
   escapeHtml,
   formatDateStr,
   openConfirmModal,
@@ -68,7 +69,7 @@ const sdUI = {
   types: { work: true, pt: true, workout: true, personal: true }
 };
 
-const sdOnChange = () => { if (activeMenu === 'schedule') renderScheduleMenu(); };
+const sdOnChange = () => { if (activeMenu === 'schedule') renderScheduleMenu(); emitDataChanged(); };
 const sdSchedules = createRangedCollection({ collection: COLLECTIONS.schedules, onChange: sdOnChange });
 addWorkplaceChangeListener(sdOnChange);
 addMembersChangeListener(sdOnChange);
@@ -1013,4 +1014,10 @@ document.getElementById('view-schedule').addEventListener('change', (e) => {
   renderScheduleMenu();
 });
 
-export { renderScheduleMenu, resetScheduleData, subscribeScheduleData };
+// 대시보드에서 "오늘 일정" 카드를 누르면 그 날짜 일간 보기로
+function focusScheduleDay(date) {
+  sdUI.date = date;
+  sdUI.view = 'day';
+}
+
+export { PT_STATUS, focusScheduleDay, itemsFor, renderScheduleMenu, resetScheduleData, subscribeScheduleData };

@@ -9,6 +9,7 @@ import { COLLECTIONS } from './constants.js';
 import {
   closeFormModal,
   copyToClipboard,
+  emitDataChanged,
   escapeHtml,
   openConfirmModal,
   openFormModal,
@@ -88,6 +89,7 @@ function renderBackupSidebar() {
   meta.classList.toggle('stale', stale);
   meta.textContent = lastBackupText();
   btn.title = lastBackupText();
+  emitDataChanged();
 }
 
 // 로그인 후 app.js에서 호출
@@ -347,4 +349,9 @@ function backupCollectionLabels() {
   return backupCollections().map(labelOf);
 }
 
-export { backupCollectionLabels, lastBackupText, openBackupModal, resetBackupState, subscribeBackupMeta };
+// 대시보드용 백업 알림 상태
+function backupAlertInfo() {
+  return { loaded: backupState.metaLoaded, stale: backupState.metaLoaded && isBackupStale(), text: lastBackupText(), days: daysSince(backupState.lastBackupAt) };
+}
+
+export { backupAlertInfo, backupCollectionLabels, lastBackupText, openBackupModal, resetBackupState, subscribeBackupMeta };

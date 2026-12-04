@@ -34,6 +34,7 @@ import { renderMembersMenu, resetMembersData, subscribeMembersData } from './mem
 import { renderScheduleMenu, resetScheduleData, subscribeScheduleData } from './schedule.js';
 import { renderLedgerMenu, resetLedgerData, subscribeLedgerData } from './ledger.js';
 import { renderProfileMenu, resetProfileData, subscribeProfileData } from './profile.js';
+import { renderDashboard } from './dashboard.js';
 
 // =========================================================================
 // 4. SIDEBAR & MAIN MENU NAVIGATION STATE
@@ -94,6 +95,9 @@ function switchMainMenu(menuKey) {
   }
   if (menuKey === 'profile') {
     renderProfileMenu();
+  }
+  if (menuKey === 'dashboard') {
+    renderDashboard();
   }
   document.getElementById('mainScroll')?.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -290,6 +294,7 @@ function startAuthenticatedSession(user) {
   subscribeScheduleData();
   subscribeLedgerData();
   subscribeProfileData();
+  if (activeMenu === 'dashboard') renderDashboard();
 }
 
 function showLoginScreen() {
