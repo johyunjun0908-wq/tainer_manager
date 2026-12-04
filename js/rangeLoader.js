@@ -61,6 +61,7 @@ function createRangedCollection({ collection, dateField = 'date', months = RANGE
     start() {
       api.reset();
       st.fromMonth = shiftMonth(todayStr().slice(0, 7), -(months - 1));
+      st.recentFrom = st.fromMonth;
       subscribeRange('recent', [[dateField, '>=', `${st.fromMonth}-01`]]);
     },
 
@@ -83,6 +84,20 @@ function createRangedCollection({ collection, dateField = 'date', months = RANGE
       subscribeRange(key, [[dateField, '>=', `${mk}-01`], [dateField, '<', `${shiftMonth(mk, 1)}-01`]]);
     },
 
+    // 그 달 데이터가 빠짐없이 메모리에 있는지 (불러오는 중이면 false)
+    hasMonth(mk) {
+      if (!mk || !st.fromMonth || api.isMonthLoading(mk)) return false;
+      if (st.recentFrom && mk >= st.recentFrom) return st.chunks.has('recent');
+      if (st.chunks.has(`month:${mk}`)) return true;
+      for (const k of st.chunks.keys()) {
+        if (k.startsWith('range:')) {
+          const from = k.slice(6);
+          if (mk >= from && mk < shiftMonth(from, months)) return true;
+        }
+      }
+      return false;
+    },
+
     isMonthLoading(mk) {
       if (!mk) return false;
       if (st.loading.has(`month:${mk}`)) return true;
@@ -102,6 +117,7 @@ function createRangedCollection({ collection, dateField = 'date', months = RANGE
       st.chunks = new Map();
       st.loading = new Set();
       st.fromMonth = null;
+      st.recentFrom = null;
       st.list = [];
     }
   };

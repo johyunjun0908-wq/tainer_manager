@@ -35,7 +35,10 @@ const COLLECTION_LABELS = {
   lessonLogs: '수업 기록',
   memberBodyRecords: '회원 체성분',
   schedules: '일정',
-  transactions: '가계부',
+  transactions: '가계부 내역',
+  ledgerMonthly: '가계부 월별 합계',
+  recurringItems: '가계부 정기 항목',
+  ledgerSettings: '가계부 분류 설정',
   certificates: '자격증',
   prRecords: 'PR 기록',
   bodyRecords: '신체 기록'

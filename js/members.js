@@ -20,6 +20,7 @@ import { db } from './firebase.js';
 import { createRangedCollection } from './rangeLoader.js';
 import { activeMenu } from './app.js';
 import { getWorkoutExerciseNames } from './workout.js';
+import { buildPaymentTxOps, buildPaymentsRemovalOps } from './ledger.js';
 import { fmtWon, getWorkplace, sortedWorkplaces, wpColor, wpData } from './workplaces.js';
 
 const MB_GENDERS = ['', '남', '여'];
@@ -386,9 +387,12 @@ async function confirmDeleteMember(id) {
       },
       {
         label: `기록까지 모두 삭제 (${total}건)`, className: 'btn-danger',
-        onClick: () => {
+        onClick: async (btn) => {
+          if (btn) btn.disabled = true;
           const ops = [{ type: 'remove', collection: COLLECTIONS.members, id }];
           cols.forEach((c, i) => lists[i].forEach(r => ops.push({ type: 'remove', collection: c, id: r.id })));
+          // 결제와 연결된 가계부 수입(PT 수업료)도 함께 삭제
+          ops.push(...await buildPaymentsRemovalOps(pays));
           for (let i = 0; i < ops.length; i += 450) db.batchWrite(ops.slice(i, i + 450)).catch(() => {});
           finish('회원과 연결된 기록을 모두 삭제했습니다.');
         }
@@ -442,7 +446,7 @@ function openPaymentForm(memberId, paymentId = null) {
       <label class="field-label" for="pfMemo">메모</label>
       <input type="text" id="pfMemo" class="input" maxlength="100" value="${escapeHtml(v.memo)}">
     </div>
-    <div class="wp-hint">저장하면 이 회원의 전체·잔여 PT 횟수가 자동으로 다시 계산됩니다.</div>`;
+    <div class="wp-hint">저장하면 이 회원의 전체·잔여 PT 횟수가 자동으로 다시 계산되고, 금액은 가계부에 "PT 수업료" 수입으로 자동 기록됩니다.</div>`;
 
   const save = async (btn) => {
     const date = mbField('pfDate');
@@ -470,7 +474,10 @@ function openPaymentForm(memberId, paymentId = null) {
       memo: mbField('pfMemo').trim()
     };
     if (btn) btn.disabled = true;
-    await writeRecordWithAggregate(m, COLLECTIONS.payments, id, data);
+    // 가계부 "PT 수업료" 수입 자동 추가·수정 (결제와 같은 일괄 쓰기)
+    const { ops: txOps, txId } = await buildPaymentTxOps({ ...data, id }, m, p);
+    data.linkedTransactionId = txId;
+    await writeRecordWithAggregate(m, COLLECTIONS.payments, id, data, txOps);
     closeFormModal();
     showToast(p ? '결제 내역을 수정했습니다.' : `결제를 등록했습니다. PT ${sessions}회가 추가되었습니다.`);
   };
@@ -492,7 +499,8 @@ function confirmDeletePayment(memberId, paymentId) {
     '삭제',
     'btn-danger',
     async () => {
-      await writeRecordWithAggregate(m, COLLECTIONS.payments, p.id, null);
+      const { ops: txOps } = await buildPaymentTxOps(null, m, p);
+      await writeRecordWithAggregate(m, COLLECTIONS.payments, p.id, null, txOps);
       closeFormModal();
       showToast('결제 내역을 삭제했습니다.');
     }

@@ -2193,3 +2193,91 @@ input[type="number"] {
   .sd-tl-headrow, .sd-tl-body { grid-template-columns: 44px repeat(var(--days), minmax(0, 1fr)); }
   .sd-status-btn { font-size: 13px; }
 }
+
+/* ---------- 가계부 (5단계 · js/ledger.js) ---------- */
+.lg-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.lg-tool-btns { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.lg-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.lg-kpi { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px 20px; box-shadow: var(--shadow-card); min-width: 0; }
+.lg-kpi-net { background: var(--color-dark); border-color: var(--color-dark); color: #FFFFFF; }
+.lg-kpi-net .wp-metric-label { color: rgba(255, 255, 255, 0.72); }
+.lg-kpi-net .lg-kpi-sub .text-muted { color: rgba(255, 255, 255, 0.6); }
+.lg-kpi-net .mb-up { color: var(--color-accent-lime); }
+.lg-kpi-net .mb-down { color: #FFB4A3; }
+.lg-kpi-val { font-size: 28px; font-weight: 800; line-height: 1.15; margin-top: 6px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lg-kpi-sub { font-size: 12px; font-weight: 700; margin-top: 6px; }
+.lg-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.lg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.lg-two .card { margin-bottom: 0; }
+.lg-two + .card, .lg-two { margin-bottom: var(--space-4); }
+.lg-in { color: var(--color-success); }
+.lg-out { color: var(--color-danger); }
+.lg-badge-in { background: var(--color-success-bg); color: var(--color-success); }
+.lg-badge-out { background: var(--color-danger-bg); color: var(--color-danger); }
+.table td.lg-amt, .lg-amt { text-align: right; font-weight: 800; white-space: nowrap; }
+
+/* 근무지 정산 */
+.lg-st-list { display: grid; gap: 8px; }
+.lg-st-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface-soft); }
+.lg-st-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.lg-st-main small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-st-nums { text-align: right; }
+
+/* 가로 막대 (분류별·근무지별) */
+.lg-bars { display: grid; gap: 10px; }
+.lg-bar-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 132px; gap: 10px; align-items: center; font-size: 13px; }
+.lg-bar-label { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-bar-track { height: 12px; background: var(--color-surface-soft); border-radius: 9999px; overflow: hidden; }
+.lg-bar-fill { height: 100%; border-radius: 0 4px 4px 0; }
+.lg-bar-val { text-align: right; font-weight: 700; white-space: nowrap; }
+.lg-bar-total { text-align: right; margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--color-text-secondary); }
+
+/* 12개월 추이 */
+.lg-legend { display: flex; gap: 12px; font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
+.lg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lg-trend { padding: 10px 6px 4px; }
+.lg-trend-hit { fill: transparent; }
+.lg-trend-col:hover .lg-trend-hit { fill: var(--color-primary-soft); }
+.lg-axis-sel { font-weight: 800; fill: var(--color-text); }
+.lg-details { margin-top: 10px; }
+.lg-details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--color-text-secondary); margin-bottom: 8px; }
+
+/* 내역 */
+.lg-filters { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.lg-filters .select, .lg-filters .input { width: auto; min-width: 120px; }
+.lg-search { flex: 1 1 180px; }
+.lg-list-sum { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); margin-bottom: 8px; }
+.lg-tx-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--color-card); border: 1px solid var(--color-border); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+.lg-tx-card + .lg-tx-card { margin-top: 8px; }
+.lg-tx-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lg-tx-top b { font-size: 16px; }
+.lg-tx-memo { margin-top: 6px; font-size: 14px; font-weight: 600; word-break: break-word; }
+.lg-tx-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--color-text-secondary); }
+
+/* 정기 항목·분류 관리 */
+.lg-rec-list { display: grid; gap: 8px; }
+.lg-rec-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; }
+.lg-rec-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lg-rec-main small { color: var(--color-text-secondary); font-size: 12px; }
+.lg-cat-list { display: grid; gap: 6px; }
+.lg-cat-row { display: flex; gap: 6px; align-items: center; }
+.lg-cat-row .input { flex: 1; }
+.lg-lock { width: 34px; text-align: center; }
+
+@media (max-width: 768px) {
+  .lg-toolbar .sd-nav { flex: 1 1 100%; justify-content: space-between; }
+  .lg-tool-btns { width: 100%; }
+  .lg-tool-btns .btn { flex: 1 1 calc(50% - 8px); }
+  .lg-kpis { grid-template-columns: 1fr; gap: var(--space-2); }
+  .lg-kpi { padding: 14px 16px; }
+  .lg-kpi-val { font-size: 24px; }
+  .lg-two { grid-template-columns: 1fr; }
+  .lg-st-row { grid-template-columns: 1fr 1fr; }
+  .lg-st-main { grid-column: 1 / -1; }
+  .lg-st-nums { text-align: left; }
+  .lg-st-row .btn { grid-column: 1 / -1; }
+  .lg-bar-row { grid-template-columns: 84px minmax(0, 1fr) 104px; font-size: 12px; }
+  .lg-filters .select, .lg-filters .input { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .lg-search { flex: 1 1 100%; }
+}

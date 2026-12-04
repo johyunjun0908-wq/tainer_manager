@@ -1459,5 +1459,7 @@ export {
   sortedWorkplaces,
   subscribeWorkplaceData,
   wpColor,
-  wpData
+  wpData,
+  wpEstimate,
+  wpPayDescription
 };

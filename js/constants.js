@@ -27,7 +27,10 @@ const COLLECTIONS = {
   lessonLogs: 'lessonLogs',           // 회원 수업 기록 (운동·중량·세트×횟수·컨디션·피드백)
   memberBodyRecords: 'memberBodyRecords', // 회원 체성분 (bodyRecords는 6단계 트레이너 본인용)
   schedules: 'schedules',
-  transactions: 'transactions',
+  transactions: 'transactions',       // 가계부 수입·지출 내역
+  ledgerMonthly: 'ledgerMonthly',     // 가계부 월별 합계 (문서 id = YYYY-MM). 12개월 추이를 적은 읽기로 보여주기 위함
+  recurringItems: 'recurringItems',   // 가계부 정기 항목 (매달 자동 생성)
+  ledgerSettings: 'ledgerSettings',   // 가계부 설정 (문서 main: 직접 추가·수정한 분류)
   profile: 'profile',
   certificates: 'certificates',
   prRecords: 'prRecords',
@@ -47,6 +50,9 @@ const SCHEMA_VERSIONS = {
   memberBodyRecords: 1,
   schedules: 1,
   transactions: 1,
+  ledgerMonthly: 1,
+  recurringItems: 1,
+  ledgerSettings: 1,
   profile: 2,
   certificates: 1,
   prRecords: 1,
@@ -293,7 +299,11 @@ const COLLECTION_DEFAULTS = {
   // 일정 (4단계). type: pt(PT 수업) / workout(개인 운동) / personal(개인 일정). 근무는 시간표(workShifts)에서 화면에만 자동 생성
   // status(PT): scheduled 예정 / completed 완료 / noshow 노쇼 / canceled 취소. 완료·노쇼면 sessionId(출석 기록)가 있고 잔여 1회 차감됨
   schedules: () => ({ date: '', startTime: '10:00', endTime: '11:00', type: 'pt', title: '', workplaceId: '', memberId: '', status: 'scheduled', memo: '', sessionId: '', lessonLogId: '', repeatGroupId: '' }),
-  transactions: () => ({ date: '', type: 'income', category: '기타', amount: 0, title: '', method: '계좌이체', workplaceId: '', linkedPaymentId: '', memo: '' }),
+  // source: manual(직접 입력) / payment(회원 결제 자동) / settlement(근무지 입금 확인) / recurring(정기 항목 자동)
+  transactions: () => ({ date: '', type: 'income', category: '기타', amount: 0, title: '', method: '계좌이체', workplaceId: '', linkedPaymentId: '', memberId: '', settlementMonth: '', recurringId: '', source: 'manual', memo: '' }),
+  ledgerMonthly: () => ({ month: '', income: 0, expense: 0, count: 0, byCategory: {}, byWorkplace: {} }),
+  recurringItems: () => ({ title: '', type: 'expense', category: '보험·세금', amount: 0, dayOfMonth: 1, method: '계좌이체', workplaceId: '', memo: '', active: true, startMonth: '', lastGeneratedMonth: '' }),
+  ledgerSettings: () => ({ incomeCategories: [], expenseCategories: [] }),
   profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [] }),
   certificates: () => ({ name: '', issuer: '', acquiredDate: '', expiryDate: '', memo: '' }),
   prRecords: () => ({ exerciseId: '', name: '', weight: 0, unit: 'kg', achievedDate: '', memo: '' }),

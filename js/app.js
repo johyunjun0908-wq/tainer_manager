@@ -32,6 +32,7 @@ import { renderWorkplacesMenu, resetWorkplaceData, subscribeWorkplaceData } from
 import { openBackupModal, resetBackupState, subscribeBackupMeta } from './backup.js';
 import { renderMembersMenu, resetMembersData, subscribeMembersData } from './members.js';
 import { renderScheduleMenu, resetScheduleData, subscribeScheduleData } from './schedule.js';
+import { renderLedgerMenu, resetLedgerData, subscribeLedgerData } from './ledger.js';
 
 // =========================================================================
 // 4. SIDEBAR & MAIN MENU NAVIGATION STATE
@@ -86,6 +87,9 @@ function switchMainMenu(menuKey) {
   }
   if (menuKey === 'schedule') {
     renderScheduleMenu();
+  }
+  if (menuKey === 'finance') {
+    renderLedgerMenu();
   }
   document.getElementById('mainScroll')?.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -280,6 +284,7 @@ function startAuthenticatedSession(user) {
   subscribeBackupMeta();
   subscribeMembersData();
   subscribeScheduleData();
+  subscribeLedgerData();
 }
 
 function showLoginScreen() {
@@ -290,6 +295,7 @@ function showLoginScreen() {
   resetBackupState();
   resetMembersData();
   resetScheduleData();
+  resetLedgerData();
   document.getElementById('authLoading').classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
