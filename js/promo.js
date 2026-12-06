@@ -2,8 +2,8 @@
 // - 문구는 profile/main 문서의 promoInsta / promoBlog에 저장 (저장은 profile.js의 saveProfilePatch로)
 //   · 값이 아예 없으면(처음) 아래 기본 문구를 보여줌
 //   · 사용자가 비워서 저장하면('') 빈 상태 안내를 보여줌
-// - 포스터는 캔버스로 1080×1350(인스타 4:5) PNG를 그림. 포스터용 사진은 기기에서 고르기만 하고 저장하지 않음
-//   (사진을 안 고르면 프로필 사진 사용)
+// - 포스터는 캔버스로 1080×1350(인스타 4:5) PNG를 그림. 포스터용 사진은 작게 줄인 JPEG로 profile/main.posterPhoto에 저장
+//   (Firebase Storage는 쓰지 않음 — 프로필 사진과 같은 방식). 포스터 사진이 없으면 프로필 사진 사용
 // - 경력·수상 내역은 사용자가 준 원문 그대로 사용. 없는 내용(가격·후기·연락처 등)은 넣지 않는다.
 
 import { escapeHtml, copyToClipboard, showToast, openFormModal, closeFormModal } from './ui.js';
@@ -68,7 +68,9 @@ const POSTER_H = 1350;
 const POSTER_FILE_NAME = '조현준_인스타_포스터.png';
 const POSTER_FONT = '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
 
-let posterPhoto = '';   // 포스터용으로 고른 사진 (data URL, 저장 안 함)
+let posterPhoto = '';   // 이번에 고른 포스터 사진 (data URL). 저장되면 profile/main.posterPhoto로도 들어감
+const POSTER_PHOTO_MAX = 720;      // 포스터 사진 긴 변 최대 px (포스터 안 사진 칸보다 충분히 큼)
+const POSTER_PHOTO_QUALITY = 0.85;
 let posterFile = null;  // 공유용으로 미리 만들어 둔 포스터 PNG (공유 창은 누른 즉시 열어야 해서)
 
 function promoTexts(p) {
@@ -110,7 +112,7 @@ function tabPromoHtml(p) {
           </div>
         </div>
         <canvas id="promoPoster" class="promo-poster" width="${POSTER_W}" height="${POSTER_H}" aria-label="인스타 포스터 미리보기"></canvas>
-        <div class="wp-hint">1080×1350(인스타 4:5) 크기예요. 사진을 안 고르면 프로필 사진을 써요. 고른 사진은 저장되지 않아요.<br>"공유"는 휴대폰에서 공유 창을 열어요(포스터 이미지 + 페이지 링크). 공유 창이 없는 환경에서는 링크를 복사해요.</div>
+        <div class="wp-hint">1080×1350(인스타 4:5) 크기예요. 사진을 안 고르면 프로필 사진을 써요. 고른 사진은 작게 줄여서 저장돼요.<br>"공유"는 휴대폰에서 공유 창을 열어요(포스터 이미지 + 페이지 링크). 공유 창이 없는 환경에서는 링크를 복사해요.</div>
       </div>
     </div>
     <div class="card">
@@ -169,13 +171,13 @@ async function ensureFonts() {
 }
 
 let drawSeq = 0;
-async function drawPromoPoster(p) {
+async function drawPromoPoster(p, savePhoto = null) {
   const canvas = document.getElementById('promoPoster');
   if (!canvas) return;
-  bindPhotoInput(p);
+  bindPhotoInput(p, savePhoto);
   const seq = ++drawSeq;
   await ensureFonts();
-  const img = await loadImage(posterPhoto || p.photo || '');
+  const img = await loadImage(posterPhoto || p.posterPhoto || p.photo || '');
   if (seq !== drawSeq || !canvas.isConnected) return;
   const ctx = canvas.getContext('2d');
   const W = POSTER_W, H = POSTER_H, PAD = 72;
@@ -277,16 +279,50 @@ async function drawPromoPoster(p) {
   }, 'image/png');
 }
 
-function bindPhotoInput(p) {
+// 고른 사진을 긴 변 720px JPEG로 줄임 (Firestore 문서 한도 1MB 안에 여유 있게 들어가도록)
+function shrinkPhoto(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, POSTER_PHOTO_MAX / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', POSTER_PHOTO_QUALITY));
+    };
+    img.onerror = () => reject(new Error('image'));
+    img.src = dataUrl;
+  });
+}
+
+function bindPhotoInput(p, savePhoto) {
   const input = document.getElementById('promoPhotoInput');
   if (!input || input.dataset.bound) return;
   input.dataset.bound = '1';
   input.addEventListener('change', () => {
     const file = input.files && input.files[0];
+    input.value = '';   // 같은 사진을 다시 골라도 동작하도록
     if (!file) return;
     if (!file.type.startsWith('image/')) { showToast('사진 파일을 골라 주세요.'); return; }
     const reader = new FileReader();
-    reader.onload = () => { posterPhoto = reader.result; drawPromoPoster(p); };
+    reader.onload = async () => {
+      let photo;
+      try {
+        photo = await shrinkPhoto(reader.result);
+      } catch (err) {
+        showToast('사진을 읽지 못했어요. 다른 사진을 골라 주세요.');
+        return;
+      }
+      posterPhoto = photo;
+      drawPromoPoster(p, savePhoto);
+      if (!savePhoto) return;
+      savePhoto(photo, () => showToast('포스터 사진을 저장하지 못했어요. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'));
+      showToast('포스터 사진을 저장했어요.');
+    };
     reader.onerror = () => showToast('사진을 읽지 못했어요. 다른 사진을 골라 주세요.');
     reader.readAsDataURL(file);
   });

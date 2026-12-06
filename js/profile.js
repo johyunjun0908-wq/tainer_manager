@@ -69,7 +69,8 @@ function currentProfile() {
 }
 
 // 프로필 문서 일부만 바꿔 저장 (customTaskTypes 등 다른 값은 최신 문서 그대로 유지)
-async function saveProfilePatch(patch) {
+// onError(선택): 저장 실패를 화면에 따로 알리고 싶을 때
+async function saveProfilePatch(patch, onError = null) {
   let latest = wpData.profile || pfData.profile;
   try {
     const fresh = await db.load(COLLECTIONS.profile, 'main');
@@ -81,7 +82,7 @@ async function saveProfilePatch(patch) {
   const next = { ...base, ...patch, customTaskTypes: base.customTaskTypes || [], id: 'main' };
   pfData.profile = next;
   wpData.profile = next;   // 근무지 메뉴가 들고 있는 값도 최신으로 (덮어쓰기 방지)
-  db.save(COLLECTIONS.profile, next, 'main').catch(() => {});
+  db.save(COLLECTIONS.profile, next, 'main').catch((err) => { if (onError) onError(err); });
   return next;
 }
 
@@ -892,7 +893,7 @@ function renderProfileMenu() {
       </div>
     </div>
     ${(tabs[pfUI.tab] || tabProfileHtml)()}`;
-  if (pfUI.tab === 'promo') drawPromoPoster(currentProfile());
+  if (pfUI.tab === 'promo') drawPromoPoster(currentProfile(), (photo, onError) => saveProfilePatch({ posterPhoto: photo }, onError));
 }
 
 // ---------- 이벤트 ----------
