@@ -22,6 +22,7 @@
 | `js/profile.js` | 내 정보 메뉴(프로필·자격증·PR·신체 기록·데이터 관리). profile/main은 반드시 `saveProfilePatch`로 저장(customTaskTypes 보존). 운동 기록 → PR 제안은 `checkWorkoutPrs` |
 | `js/dashboard.js` | 대시보드(로그인 후 첫 화면). 구독 없이 다른 메뉴가 불러온 데이터만 재사용. 새 메뉴를 만들면 데이터가 바뀔 때 `emitDataChanged()`를 불러야 대시보드가 갱신됨 |
 | `js/todo.js` | 할 일 메모(한 줄 추가·완료 체크·삭제만). 일부러 단순하게 유지 — 수정·카테고리·마감일 등은 요청 없이 넣지 않는다 |
+| `js/promo.js` | 내 정보 → 홍보 프로필 탭(인스타 문구·블로그 글·인스타 포스터 PNG). 문구는 profile/main의 `promoInsta`/`promoBlog`(profile.js의 `saveProfilePatch`로 저장). 경력·수상 원문은 파일 위쪽 상수 — 없는 경력·가격·후기는 넣지 않는다 |
 | `manifest.json`, `icons/` | 아이폰 홈 화면 앱 설정·아이콘 (원본 `icons/icon.svg`). 화면 가장자리 요소는 `--safe-top/bottom/left/right` 변수로 노치·홈 바만큼 띄운다 |
 
 - 모두 ES 모듈(`import`/`export`). Firebase SDK v10.12.5는 gstatic CDN에서 import.
@@ -47,7 +48,7 @@
 
 ## 테스트
 - 커밋 전 브라우저 테스트(가짜 Firebase)로 확인한다. `tests/fake/`에 Firebase App·Auth·Firestore 가짜 모듈이 있고,
-  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/todo_test.py`: 할 일 메모 테스트, `tests/final_test.py`: 8단계 전체 점검(새로고침 유지·두 기기 동기화·로그아웃·연동·이전 데이터·백업 복원·모바일·연결 실패 안내·새 기기 덮어쓰기 방지), `tests/dashboard_test.py`: 대시보드 테스트(이전 버전 폴더를 3번째 인자로 주면 읽기 횟수 비교), `tests/profile_test.py`: 내 정보 테스트, `tests/ledger_test.py`: 가계부 테스트, `tests/schedule_test.py`: 일정관리 테스트, `tests/pwa_test.py`: 홈 화면 앱·노치 대응 테스트, `tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
+  Playwright로 gstatic 주소 요청을 이 파일들로 바꿔치기해서 실행한다 (`tests/todo_test.py`: 할 일 메모 테스트, `tests/promo_test.py`: 홍보 프로필 탭 테스트, `tests/final_test.py`: 8단계 전체 점검(새로고침 유지·두 기기 동기화·로그아웃·연동·이전 데이터·백업 복원·모바일·연결 실패 안내·새 기기 덮어쓰기 방지), `tests/dashboard_test.py`: 대시보드 테스트(이전 버전 폴더를 3번째 인자로 주면 읽기 횟수 비교), `tests/profile_test.py`: 내 정보 테스트, `tests/ledger_test.py`: 가계부 테스트, `tests/schedule_test.py`: 일정관리 테스트, `tests/pwa_test.py`: 홈 화면 앱·노치 대응 테스트, `tests/members_test.py`: 회원관리 테스트, `tests/feature_test.py`: 이전 데이터 불러오기·백업·복원 테스트, `tests/compare_test.py`: 파일 분리 때 원본 단일 파일과 화면을 비교하는 데 썼던 것).
 
 ## 사용자와 작업 방식
 - 사용자는 코드를 직접 다루지 않는다. 설명은 한국어로 쉽게, 바뀐 점과 확인할 순서만 짧게.

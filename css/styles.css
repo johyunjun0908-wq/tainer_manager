@@ -2,37 +2,44 @@
    1. DESIGN TOKENS (모든 메뉴 공통 CSS 변수 · 수정 시 이 영역만 관리)
    ========================================================================== */
 :root {
-  /* Brand & Accent */
-  --color-primary: #2F7668;
-  --color-primary-hover: #245D52;
-  --color-primary-soft: #E7F3F0;
-  --color-primary-border: #B9DCD3;
+  /* Brand & Accent (팀크루즈 주안 분위기: 선명한 주황 + 흰 글자 + 진한 검정 포인트) */
+  --color-primary: #D4470F;
+  --color-primary-hover: #B53A0B;
+  --color-primary-soft: #FDEEE7;
+  --color-primary-border: #F7C6B1;
+  --color-primary-rgb: 212, 71, 15;
 
-  --color-accent-lime: #9CE82C;
-  --color-accent-lime-hover: #8BD81F;
-  --color-accent-lime-text: #141C19;
+  /* 강조 포인트(어두운 카드 위 숫자, 그래프 최고치) — 변수 이름은 기존 그대로 유지 */
+  --color-accent-lime: #FF8A3D;
+  --color-accent-lime-hover: #F2762A;
+  --color-accent-lime-text: #FFFFFF;
+
+  /* 핵심 추가 버튼(+ 새 일정 등) — 진한 검정 */
+  --color-accent-strong: #1F1915;
+  --color-accent-strong-hover: #3A2F28;
+  --color-accent-strong-text: #FFFFFF;
 
   --color-accent-yellow: #F5C443;
   --color-accent-yellow-soft: #FEF7E0;
   --color-accent-yellow-border: #F2D888;
 
-  --color-dark: #151B18;
+  --color-dark: #1F1915;
 
   /* Surfaces & Backgrounds */
-  --color-bg: #F4F7F6;
+  --color-bg: #F6F3F1;
   --color-card: #FFFFFF;
-  --color-surface: #F1F5F4;
-  --color-surface-soft: #F8FAFA;
+  --color-surface: #F4EFEC;
+  --color-surface-soft: #FAF7F5;
 
   /* Typography Colors */
-  --color-text: #141C19;
-  --color-text-secondary: #52605B;
-  --color-text-muted: #8A9994;
+  --color-text: #1F1915;
+  --color-text-secondary: #5E534D;
+  --color-text-muted: #8F837C;
 
   /* Borders */
-  --color-border: #E4ECE9;
-  --color-border-strong: #CFDCD8;
-  --color-divider: #EDF2F0;
+  --color-border: #ECE4DF;
+  --color-border-strong: #DCD0C9;
+  --color-divider: #F2ECE8;
 
   /* Semantic Status */
   --color-success: #1E9E63;
@@ -72,9 +79,9 @@
 
   /* Typography */
   --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --text-h1: 24px;
+  --text-h1: 26px;
   --text-kpi: 28px;
-  --text-h2: 16.5px;
+  --text-h2: 17px;
   --text-body: 14.5px;
   --text-sm: 13.5px;
   --text-xs: 12px;
@@ -88,10 +95,10 @@
   --radius-pill: 9999px;
 
   /* Shadows */
-  --shadow-card: 0 2px 12px rgba(20, 36, 30, 0.04);
-  --shadow-hover: 0 8px 24px rgba(20, 36, 30, 0.08);
-  --shadow-modal: 0 18px 40px rgba(17, 28, 24, 0.16);
-  --shadow-focus: 0 0 0 3px rgba(47, 118, 104, 0.16);
+  --shadow-card: 0 2px 12px rgba(40, 24, 14, 0.05);
+  --shadow-hover: 0 8px 24px rgba(40, 24, 14, 0.09);
+  --shadow-modal: 0 18px 40px rgba(31, 22, 16, 0.18);
+  --shadow-focus: 0 0 0 3px rgba(var(--color-primary-rgb), 0.18);
 
   /* Spacing */
   --space-1: 4px;
@@ -181,7 +188,7 @@ input[type="number"] {
 
 .card-title {
   font-size: var(--text-h2);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--color-text);
   display: flex;
@@ -238,17 +245,18 @@ input[type="number"] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: #FFFFFF;
+  font-weight: 700;
 }
 .btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 
 .btn-lime {
-  background: var(--color-accent-lime);
-  border-color: var(--color-accent-lime);
-  color: var(--color-accent-lime-text);
+  background: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+  color: var(--color-accent-strong-text);
   border-radius: var(--radius-pill);
   font-weight: 700;
 }
-.btn-lime:hover { background: var(--color-accent-lime-hover); border-color: var(--color-accent-lime-hover); }
+.btn-lime:hover { background: var(--color-accent-strong-hover); border-color: var(--color-accent-strong-hover); }
 
 .btn-secondary {
   background: var(--color-card);
@@ -769,7 +777,7 @@ input[type="number"] {
   background: var(--color-primary);
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(47, 118, 104, 0.22);
+  box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.28);
 }
 
 .sidebar.collapsed .side-nav-btn {
@@ -1382,9 +1390,9 @@ input[type="number"] {
   cursor: pointer;
 }
 .apply-future-btn.highlight {
-  border-color: var(--color-accent-lime);
-  background: var(--color-accent-lime);
-  color: var(--color-accent-lime-text);
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: var(--color-accent-strong-text);
 }
 
 .sets-row {
@@ -1776,7 +1784,7 @@ input[type="number"] {
     var(--color-divider) 48px
   );
 }
-.tt-day.today { background-color: rgba(47, 118, 104, 0.035); }
+.tt-day.today { background-color: rgba(var(--color-primary-rgb), 0.04); }
 .tt-block {
   position: absolute;
   border: none;
@@ -2345,7 +2353,7 @@ input[type="number"] {
 .db-wide { grid-column: span 2; }
 .db-card { cursor: pointer; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
 .db-card:hover { box-shadow: var(--shadow-hover); border-color: var(--color-border-strong); }
-.db-card:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 118, 104, 0.24); }
+.db-card:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.26); }
 .db-go { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-muted); font-size: 20px; font-weight: 700; }
 .db-go-text { font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
 .db-big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
@@ -2448,4 +2456,20 @@ button.db-alert { cursor: pointer; }
 
 @media (max-width: 768px) {
   .td-card { padding: 18px; }
+}
+
+/* 내 정보 → 홍보 프로필 탭 (인스타 문구 · 블로그 글 · 인스타 포스터) */
+.promo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.promo-grid > .card { margin-bottom: 0; }
+.promo-grid + .card { margin-top: var(--space-4); }
+.promo-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.promo-btns label.btn { cursor: pointer; }
+.promo-text { margin: 0; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; font-family: inherit; font-size: 14px; line-height: 1.7; color: var(--color-text); background: var(--color-surface-soft); border: 1px solid var(--color-border); border-radius: 14px; padding: 14px 16px; }
+.promo-poster { display: block; width: 100%; max-width: 440px; height: auto; aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 16px; background: var(--color-dark); box-shadow: 0 6px 20px rgba(20, 28, 25, 0.12); }
+.promo-textarea { min-height: 220px; font-size: 14px; line-height: 1.6; }
+.promo-textarea-lg { min-height: 320px; }
+
+@media (max-width: 768px) {
+  .promo-grid { grid-template-columns: minmax(0, 1fr); }
+  .promo-grid > .card + .card { margin-top: 0; }
 }

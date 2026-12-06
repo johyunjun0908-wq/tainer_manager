@@ -25,6 +25,7 @@ import { addWorkoutSaveListener, state as workoutState } from './workout.js';
 import { wpData } from './workplaces.js';
 import { lineChartHtml } from './members.js';
 import { backupCollectionLabels, lastBackupText, openBackupModal } from './backup.js';
+import { drawPromoPoster, handlePromoAction, resetPromoState, tabPromoHtml } from './promo.js';
 
 const DEFAULT_PR_EXERCISES = ['스내치', '클린앤저크', '클린', '저크', '백스쿼트', '프론트스쿼트', '오버헤드스쿼트', '데드리프트', '벤치프레스', '스트릭트프레스'];
 const TOTAL_LIFTS = ['스내치', '클린앤저크'];
@@ -37,6 +38,7 @@ const PF_TABS = [
   { key: 'certs', label: '자격증' },
   { key: 'pr', label: 'PR 기록' },
   { key: 'body', label: '신체 기록' },
+  { key: 'promo', label: '홍보 프로필' },
   { key: 'data', label: '데이터 관리' }
 ];
 const BODY_METRICS = [
@@ -121,6 +123,7 @@ function resetProfileData() {
   pfData.certsLoaded = false;
   certToastShown = false;
   pfBody.reset();
+  resetPromoState();
   pfUI.tab = 'profile';
 }
 
@@ -877,6 +880,7 @@ function renderProfileMenu() {
     certs: tabCertsHtml,
     pr: tabPrHtml,
     body: tabBodyHtml,
+    promo: () => tabPromoHtml(currentProfile()),
     data: tabDataHtml
   };
   const alertCount = alertCerts().length;
@@ -888,6 +892,7 @@ function renderProfileMenu() {
       </div>
     </div>
     ${(tabs[pfUI.tab] || tabProfileHtml)()}`;
+  if (pfUI.tab === 'promo') drawPromoPoster(currentProfile());
 }
 
 // ---------- 이벤트 ----------
@@ -904,6 +909,7 @@ document.getElementById('view-profile').addEventListener('click', (e) => {
   if (metric) { pfUI.bodyMetric = metric.dataset.pfMetric; renderProfileMenu(); return; }
   const a = e.target.closest('[data-pf-action]');
   if (!a) return;
+  if (handlePromoAction(a.dataset.pfAction, currentProfile(), async (patch) => { await saveProfilePatch(patch); renderProfileMenu(); })) return;
   switch (a.dataset.pfAction) {
     case 'edit-profile': openProfileForm(); break;
     case 'new-cert': openCertForm(); break;
