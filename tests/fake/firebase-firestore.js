@@ -69,7 +69,13 @@ function fire(l, initial) {
   }
 }
 function notify() { setTimeout(() => listeners.forEach(l => { if (l.started) fire(l, false); }), 0); }
+// 실패 흉내: localStorage.__fakeFailCol = '컬렉션 이름' → 그 컬렉션 구독·저장 실패
+const failCol = () => localStorage.getItem('__fakeFailCol') || '';
 export function onSnapshot(ref, cb, errCb) {
+  if (failCol() && ref.col === failCol()) {
+    setTimeout(() => errCb && errCb(new Error('permission-denied (fake)')), 5);
+    return () => {};
+  }
   const l = { ref, cb, errCb };
   listeners.add(l);
   // 새 기기 흉내: 처음엔 빈 캐시에서 "문서 없음"(fromCache) → 잠시 뒤 서버 응답
@@ -91,7 +97,8 @@ window.addEventListener('storage', (e) => {
   try { store = JSON.parse(e.newValue || '{}'); } catch (err) { return; }
   notify();
 });
-export async function setDoc(ref, data) { store[ref.path] = clone(data); persist(); notify(); }
+export async function setDoc(ref, data) {
+  if (failCol() && ref.col === failCol()) throw new Error('unavailable (fake)'); store[ref.path] = clone(data); persist(); notify(); }
 export async function deleteDoc(ref) { delete store[ref.path]; persist(); notify(); }
 export function writeBatch() {
   const ops = [];

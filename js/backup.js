@@ -40,6 +40,7 @@ const COLLECTION_LABELS = {
   ledgerMonthly: '가계부 월별 합계',
   recurringItems: '가계부 정기 항목',
   ledgerSettings: '가계부 분류 설정',
+  todos: '할 일 메모',
   certificates: '자격증',
   prRecords: 'PR 기록',
   bodyRecords: '내 신체 기록'

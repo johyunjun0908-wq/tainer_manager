@@ -176,7 +176,8 @@ const db = {
     }
   },
 
-  subscribe(collectionName, callback, docId = null) {
+  // onError(선택): 불러오기에 실패했을 때 화면에 안내를 띄우고 싶을 때 사용
+  subscribe(collectionName, callback, docId = null, onError = null) {
     const targetRef = docId ? this._docRef(collectionName, docId) : this._colRef(collectionName);
     const unsub = onSnapshot(
       targetRef,
@@ -192,6 +193,7 @@ const db = {
       (err) => {
         console.error('[db.subscribe error]', collectionName, err);
         setSaveStatus('error', '동기화 오류');
+        if (onError) onError(err);
       }
     );
     this.unsubscribers.push(unsub);

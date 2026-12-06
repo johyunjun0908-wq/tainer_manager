@@ -2430,3 +2430,22 @@ button.db-alert { cursor: pointer; }
 .pf-size.warn .pf-size-bar span { background: var(--color-warning); }
 .pf-size.danger .pf-size-bar span { background: var(--color-danger); }
 .pf-size-text { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.55; }
+
+/* ---------- 할 일 메모 (js/todo.js) ---------- */
+.td-card { max-width: 720px; padding: 28px; }
+.td-form { display: flex; gap: var(--space-2); }
+.td-form .input { flex: 1; }
+.td-error { margin-top: var(--space-3); padding: 10px 14px; border-radius: 12px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 13.5px; font-weight: 600; }
+.td-empty { margin-top: var(--space-5, 20px); padding: 28px 12px; text-align: center; color: var(--color-text-muted); font-size: 14px; }
+.td-list { list-style: none; margin: var(--space-5, 20px) 0 0; padding: 0; }
+.td-item { display: flex; align-items: center; gap: var(--space-2); padding: 12px 4px; border-bottom: 1px solid var(--color-border); }
+.td-item:last-child { border-bottom: 0; }
+.td-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.td-check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--color-primary); cursor: pointer; }
+.td-text { font-size: 15px; line-height: 1.5; word-break: break-word; }
+.td-item.done .td-text { color: var(--color-text-muted); text-decoration: line-through; }
+.td-del { color: var(--color-text-muted); }
+
+@media (max-width: 768px) {
+  .td-card { padding: 18px; }
+}

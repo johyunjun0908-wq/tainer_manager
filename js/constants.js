@@ -14,7 +14,8 @@ const MENUS = {
   members: { title: '회원관리' },
   workout: { title: '운동' },
   finance: { title: '가계부' },
-  profile: { title: '내 정보' }
+  profile: { title: '내 정보' },
+  todo: { title: '할 일 메모' }
 };
 
 const COLLECTIONS = {
@@ -31,6 +32,7 @@ const COLLECTIONS = {
   ledgerMonthly: 'ledgerMonthly',     // 가계부 월별 합계 (문서 id = YYYY-MM). 12개월 추이를 적은 읽기로 보여주기 위함
   recurringItems: 'recurringItems',   // 가계부 정기 항목 (매달 자동 생성)
   ledgerSettings: 'ledgerSettings',   // 가계부 설정 (문서 main: 직접 추가·수정한 분류)
+  todos: 'todos',                     // 할 일 메모 (한 줄 메모 + 완료 여부)
   profile: 'profile',
   certificates: 'certificates',
   prRecords: 'prRecords',
@@ -53,6 +55,7 @@ const SCHEMA_VERSIONS = {
   ledgerMonthly: 1,
   recurringItems: 1,
   ledgerSettings: 1,
+  todos: 1,
   profile: 2,
   certificates: 1,
   prRecords: 1,
@@ -304,6 +307,7 @@ const COLLECTION_DEFAULTS = {
   ledgerMonthly: () => ({ month: '', income: 0, expense: 0, count: 0, byCategory: {}, byWorkplace: {} }),
   recurringItems: () => ({ title: '', type: 'expense', category: '보험·세금', amount: 0, dayOfMonth: 1, method: '계좌이체', workplaceId: '', memo: '', active: true, startMonth: '', lastGeneratedMonth: '' }),
   ledgerSettings: () => ({ incomeCategories: [], expenseCategories: [] }),
+  todos: () => ({ text: '', done: false, doneAt: 0 }),
   // profile/main: customTaskTypes는 근무지 메뉴(업무 종류)가 사용 — 저장할 때 항상 기존 값과 합쳐서 저장
   // photo: 작게 줄인 JPEG data URL (Firebase Storage 안 씀), careers: [{ from, to, workplace, content }], prExercises: PR 종목 목록
   profile: () => ({ displayName: '조현준', roleTitle: '트레이너', bio: '', phone: '', email: '', customTaskTypes: [], photo: '', specialties: '', careers: [], prExercises: [] }),

@@ -35,6 +35,7 @@ import { renderScheduleMenu, resetScheduleData, subscribeScheduleData } from './
 import { renderLedgerMenu, resetLedgerData, subscribeLedgerData } from './ledger.js';
 import { renderProfileMenu, resetProfileData, subscribeProfileData } from './profile.js';
 import { renderDashboard } from './dashboard.js';
+import { renderTodoMenu, resetTodoData, subscribeTodoData } from './todo.js';
 
 // =========================================================================
 // 4. SIDEBAR & MAIN MENU NAVIGATION STATE
@@ -98,6 +99,9 @@ function switchMainMenu(menuKey) {
   }
   if (menuKey === 'dashboard') {
     renderDashboard();
+  }
+  if (menuKey === 'todo') {
+    renderTodoMenu();
   }
   document.getElementById('mainScroll')?.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -300,6 +304,7 @@ function startAuthenticatedSession(user) {
   subscribeScheduleData();
   subscribeLedgerData();
   subscribeProfileData();
+  subscribeTodoData();
   if (activeMenu === 'dashboard') renderDashboard();
 }
 
@@ -313,6 +318,7 @@ function showLoginScreen() {
   resetScheduleData();
   resetLedgerData();
   resetProfileData();
+  resetTodoData();
   document.getElementById('authLoading').classList.add('hidden');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('authScreen').classList.remove('hidden');
