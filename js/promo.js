@@ -4,9 +4,12 @@
 //   · 사용자가 비워서 저장하면('') 빈 상태 안내를 보여줌
 // - 포스터는 캔버스로 1080×1350(인스타 4:5) PNG를 그림. 포스터용 사진은 작게 줄인 JPEG로 profile/main.posterPhoto에 저장
 //   (Firebase Storage는 쓰지 않음 — 프로필 사진과 같은 방식). 포스터 사진이 없으면 프로필 사진 사용
+// - 포스터의 학력·자격증 / 경력 / 수상 내역은 profile/main.posterCredentials에 저장하고 "내역 편집"으로 고침
+//   · 처음 한 번은 아래 원문 내역을 초기 데이터로 옮김(profile.js의 migratePosterCredentials) → 화면은 그대로
+//   · 인스타·블로그 "기본 문구"는 아래 원문 내역으로 만든 것 그대로 (요청 범위가 포스터라서)
 // - 경력·수상 내역은 사용자가 준 원문 그대로 사용. 없는 내용(가격·후기·연락처 등)은 넣지 않는다.
 
-import { escapeHtml, copyToClipboard, showToast, openFormModal, closeFormModal } from './ui.js';
+import { escapeHtml, copyToClipboard, showToast, openFormModal, closeFormModal, openConfirmModal } from './ui.js';
 
 // ---------- 원문 경력·수상 내역 ----------
 const EDUCATION = [
@@ -29,6 +32,35 @@ const MEDAL_COLOR = { gold: '#F5C443', silver: '#E3E3E3', bronze: '#C07A45' };
 const awardLine = (a) => `${a.event} ${a.result}`;
 // 인스타·포스터는 대표 수상(금메달 → 은메달 → 동메달)이 먼저 보이도록
 const AWARDS_RECENT_FIRST = [AWARDS[2], AWARDS[3], AWARDS[1], AWARDS[0]];
+
+// ---------- 포스터 내역 (편집 가능) ----------
+// 저장 형태: { certs: [문장], careers: [문장], awards: [{ medal: gold|silver|bronze, event, result }] }
+// 수상은 포스터에 위에서부터 이 순서로 그림 (처음 값 = 금 → 은 → 동 순서의 원문)
+const CRED_LIMITS = { certs: 3, careers: 6, awards: 6 };
+const CRED_LABELS = { certs: '학력·자격증', careers: '경력', awards: '수상' };
+const MEDALS = ['gold', 'silver', 'bronze'];
+const MEDAL_LABEL = { gold: '금메달', silver: '은메달', bronze: '동메달' };
+const DEFAULT_CREDENTIALS = {
+  certs: [...EDUCATION],
+  careers: [...CAREERS],
+  awards: AWARDS_RECENT_FIRST.map(a => ({ ...a }))
+};
+let promoLoadError = '';
+
+function credentialsOf(p) {
+  const c = p && p.posterCredentials;
+  if (!c || typeof c !== 'object') return DEFAULT_CREDENTIALS;   // 아직 옮기기 전이면 원문 그대로
+  const strs = (arr) => (Array.isArray(arr) ? arr : []).map(x => String(x || '').trim()).filter(Boolean);
+  return {
+    certs: strs(c.certs),
+    careers: strs(c.careers),
+    awards: (Array.isArray(c.awards) ? c.awards : [])
+      .filter(a => a && (String(a.event || '').trim() || String(a.result || '').trim()))
+      .map(a => ({ medal: MEDALS.includes(a.medal) ? a.medal : 'gold', event: String(a.event || '').trim(), result: String(a.result || '').trim() }))
+  };
+}
+
+function setPromoLoadError(msg) { promoLoadError = msg || ''; }
 
 const DEFAULT_INSTA = [
   '조현준 | 역도 코치 · PT',
@@ -105,12 +137,15 @@ function tabPromoHtml(p) {
         <div class="card-header">
           <h2 class="card-title"><span class="card-icon-chip">🖼️</span>인스타 포스터</h2>
           <div class="promo-btns">
+            <button type="button" class="btn btn-secondary btn-sm" data-pf-action="promo-cred-edit">내역 편집</button>
             <label class="btn btn-secondary btn-sm" for="promoPhotoInput">사진 고르기</label>
             <input type="file" id="promoPhotoInput" accept="image/*" hidden>
             <button type="button" class="btn btn-secondary btn-sm" data-pf-action="promo-download">PNG 저장</button>
             <button type="button" class="btn btn-primary btn-sm" data-pf-action="promo-share">공유</button>
           </div>
         </div>
+        ${promoLoadError ? `<div class="promo-cred-error" role="alert">${escapeHtml(promoLoadError)}</div>` : ''}
+        ${(() => { const c = credentialsOf(p); return c.certs.length + c.careers.length + c.awards.length ? '' : '<div class="wp-empty-inline promo-cred-empty">포스터에 넣을 경력·수상·자격증 내역이 없어요. "내역 편집"에서 추가해 주세요.</div>'; })()}
         <canvas id="promoPoster" class="promo-poster" width="${POSTER_W}" height="${POSTER_H}" aria-label="인스타 포스터 미리보기"></canvas>
         <div class="wp-hint">1080×1350(인스타 4:5) 크기예요. 사진을 안 고르면 프로필 사진을 써요. 고른 사진은 작게 줄여서 저장돼요.<br>"공유"는 휴대폰에서 공유 창을 열어요(포스터 이미지 + 페이지 링크). 공유 창이 없는 환경에서는 링크를 복사해요.</div>
       </div>
@@ -226,12 +261,21 @@ async function drawPromoPoster(p, savePhoto = null) {
   ctx.fillStyle = '#FFFFFF';
   fitText(ctx, '조현준', PAD, PAD + 210, LW, 800, 136);
 
+  const cred = credentialsOf(p);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   let y = PAD + 300;
-  EDUCATION.forEach(line => { fitText(ctx, line, PAD, y, LW, 600, 30); y += 48; });
+  // 사진 칸 아래 끝까지 들어가도록 (2줄까지는 원래 간격, 그보다 많으면 간격·글자를 줄임)
+  const certStep = Math.min(48, (PY + PH + 20 - y) / Math.max(1, cred.certs.length));
+  const certFont = Math.round(30 * Math.min(1, certStep / 48));
+  cred.certs.forEach(line => { fitText(ctx, line, PAD, y, LW, 600, certFont); y += certStep; });
 
-  // 경력
+  // 경력·수상 — 항목이 많으면 아래 띠 위까지 들어가도록 간격·글자 크기를 함께 줄임 (원래 개수면 그대로)
   y = PAD + PH + 80;
+  const bottomLimit = H - PAD - 54;
+  const needed = (cred.careers.length ? 58 + cred.careers.length * 54 : 0)
+    + (cred.careers.length && cred.awards.length ? 36 : 0)
+    + (cred.awards.length ? 30 + cred.awards.length * 104 : 0);
+  const f = needed > 0 ? Math.max(0.55, Math.min(1, (bottomLimit - y) / needed)) : 1;
   const sectionTitle = (label, ty) => {
     ctx.fillStyle = PC.ink;
     ctx.font = `800 32px ${POSTER_FONT}`;
@@ -240,31 +284,35 @@ async function drawPromoPoster(p, savePhoto = null) {
     ctx.fillStyle = 'rgba(31, 25, 21, 0.35)';
     ctx.fillRect(PAD + tw + 20, ty - 10, W - PAD * 2 - tw - 20, 2);
   };
-  sectionTitle('경력', y);
-  y += 58;
-  ctx.fillStyle = '#FFFFFF';
-  CAREERS.forEach(line => { fitText(ctx, line, PAD, y, W - PAD * 2, 700, 36); y += 54; });
+  if (cred.careers.length) {
+    sectionTitle('경력', y);
+    y += 58 * f;
+    ctx.fillStyle = '#FFFFFF';
+    cred.careers.forEach(line => { fitText(ctx, line, PAD, y, W - PAD * 2, 700, Math.round(36 * f)); y += 54 * f; });
+  }
 
   // 수상
-  y += 36;
-  sectionTitle('수상', y);
-  y += 30;
-  AWARDS_RECENT_FIRST.forEach(a => {
-    const top = y;
-    ctx.fillStyle = PC.ink;
-    ctx.beginPath();
-    ctx.arc(PAD + 14, top + 34, 17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = MEDAL_COLOR[a.medal];
-    ctx.beginPath();
-    ctx.arc(PAD + 14, top + 34, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    fitText(ctx, a.event, PAD + 46, top + 44, W - PAD * 2 - 46, 700, 32);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    fitText(ctx, a.result, PAD + 46, top + 86, W - PAD * 2 - 46, 600, 28);
-    y += 104;
-  });
+  if (cred.awards.length) {
+    if (cred.careers.length) y += 36 * f;
+    sectionTitle('수상', y);
+    y += 30 * f;
+    cred.awards.forEach(a => {
+      const top = y;
+      ctx.fillStyle = PC.ink;
+      ctx.beginPath();
+      ctx.arc(PAD + 14, top + 34 * f, 17 * f, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = MEDAL_COLOR[a.medal];
+      ctx.beginPath();
+      ctx.arc(PAD + 14, top + 34 * f, 11 * f, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      fitText(ctx, a.event, PAD + 46, top + 44 * f, W - PAD * 2 - 46, 700, Math.round(32 * f));
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      fitText(ctx, a.result, PAD + 46, top + 86 * f, W - PAD * 2 - 46, 600, Math.round(28 * f));
+      y += 104 * f;
+    });
+  }
 
   // 아래 띠
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -423,6 +471,105 @@ function openPromoForm(p, save) {
   });
 }
 
+// ---------- 포스터 내역 편집 (학력·자격증 / 경력 / 수상: 추가·수정·삭제) ----------
+function openCredentialsForm(p, save) {
+  const draft = JSON.parse(JSON.stringify(credentialsOf(p)));
+
+  // 지금 입력칸 값을 draft에 옮김 (항목 추가·삭제로 다시 그리기 전에)
+  const readInputs = (body) => {
+    ['certs', 'careers'].forEach(k => {
+      body.querySelectorAll(`[data-cred="${k}"]`).forEach(inp => { draft[k][Number(inp.dataset.i)] = inp.value; });
+    });
+    body.querySelectorAll('[data-cred-award]').forEach(row => {
+      const i = Number(row.dataset.i);
+      draft.awards[i] = {
+        medal: row.querySelector('[data-aw="medal"]').value,
+        event: row.querySelector('[data-aw="event"]').value,
+        result: row.querySelector('[data-aw="result"]').value
+      };
+    });
+  };
+
+  const sectionHtml = (k) => {
+    const list = draft[k];
+    const full = list.length >= CRED_LIMITS[k];
+    const rows = list.map((v, i) => (k === 'awards' ? `
+      <div class="promo-cred-row award" data-cred-award data-i="${i}">
+        <select class="select" data-aw="medal" aria-label="메달">${MEDALS.map(m => `<option value="${m}" ${v.medal === m ? 'selected' : ''}>${MEDAL_LABEL[m]}</option>`).join('')}</select>
+        <input type="text" class="input" data-aw="event" maxlength="60" value="${escapeHtml(v.event)}" placeholder="대회 이름 (예: 2026 고성 전국 생활 체육 역도 대회)">
+        <input type="text" class="input" data-aw="result" maxlength="60" value="${escapeHtml(v.result)}" placeholder="결과 (예: -95 종합 은메달)">
+        <button type="button" class="btn btn-ghost btn-sm" data-cred-del="awards" data-i="${i}" aria-label="삭제">✕</button>
+      </div>` : `
+      <div class="promo-cred-row">
+        <input type="text" class="input" data-cred="${k}" data-i="${i}" maxlength="60" value="${escapeHtml(v)}" placeholder="${k === 'certs' ? '예: 생활 체육 지도자 2급 보디빌딩' : '예: 현) 2025. 12 ~ 에이드 송도 코치'}">
+        <button type="button" class="btn btn-ghost btn-sm" data-cred-del="${k}" data-i="${i}" aria-label="삭제">✕</button>
+      </div>`)).join('');
+    return `
+      <div class="form-section promo-cred-section">
+        <div class="promo-cred-head">
+          <label class="field-label" style="margin:0;">${CRED_LABELS[k]} <span class="text-muted">${list.length}/${CRED_LIMITS[k]}</span></label>
+          <button type="button" class="btn btn-secondary btn-sm" data-cred-add="${k}" ${full ? 'disabled' : ''}>+ 추가</button>
+        </div>
+        ${rows || `<div class="wp-empty-inline">아직 등록된 ${CRED_LABELS[k]} 내역이 없어요.</div>`}
+      </div>`;
+  };
+  const bodyInner = () => `${['certs', 'careers', 'awards'].map(sectionHtml).join('')}
+    <div class="wp-hint">수상은 위에 있는 것부터 포스터에 크게 보여요. 새 수상은 맨 위에 추가돼요. 항목이 많으면 포스터 글자가 조금 작아져요.<br>"저장"을 눌러야 포스터에 반영돼요.</div>`;
+
+  openFormModal({
+    title: '포스터 내역 편집',
+    bodyHtml: `<div id="promoCredBody">${bodyInner()}</div>`,
+    actions: [
+      { label: '취소', className: 'btn-secondary', onClick: closeFormModal },
+      { label: '저장', className: 'btn-primary', onClick: async (btn) => {
+        const body = document.getElementById('promoCredBody');
+        readInputs(body);
+        const clean = {
+          certs: draft.certs.map(s => String(s).trim()).filter(Boolean),
+          careers: draft.careers.map(s => String(s).trim()).filter(Boolean),
+          awards: draft.awards.map(a => ({ medal: a.medal, event: String(a.event).trim(), result: String(a.result).trim() }))
+            .filter(a => a.event || a.result)
+        };
+        if (clean.awards.some(a => !a.event)) { showToast('수상의 대회 이름을 입력해 주세요.'); return; }
+        if (btn) btn.disabled = true;
+        closeFormModal();
+        // 성공 안내를 먼저 띄우고, 실패하면 실패 안내가 그 위에 덮어씀 (실패가 빨리 와도 묻히지 않게)
+        showToast('포스터 내역을 저장했어요.');
+        await save({ posterCredentials: clean }, () => showToast('포스터 내역을 저장하지 못했어요. 인터넷 연결을 확인한 뒤 다시 저장해 주세요.'));
+      } }
+    ],
+    onMount: (body) => {
+      const wrap = body.querySelector('#promoCredBody');
+      const rerender = () => { wrap.innerHTML = bodyInner(); };
+      wrap.addEventListener('click', (e) => {
+        const add = e.target.closest('[data-cred-add]');
+        if (add) {
+          readInputs(wrap);
+          const k = add.dataset.credAdd;
+          if (draft[k].length >= CRED_LIMITS[k]) return;
+          if (k === 'awards') draft.awards.unshift({ medal: 'gold', event: '', result: '' });
+          else draft[k].push('');
+          rerender();
+          const target = k === 'awards' ? wrap.querySelector('[data-cred-award][data-i="0"] [data-aw="event"]') : wrap.querySelector(`[data-cred="${k}"][data-i="${draft[k].length - 1}"]`);
+          if (target) target.focus();
+          return;
+        }
+        const del = e.target.closest('[data-cred-del]');
+        if (del) {
+          readInputs(wrap);
+          const k = del.dataset.credDel;
+          const i = Number(del.dataset.i);
+          const item = draft[k][i];
+          const label = k === 'awards' ? `${item.event} ${item.result}`.trim() : String(item).trim();
+          const removeIt = () => { draft[k].splice(i, 1); rerender(); };
+          if (!label) { removeIt(); return; }   // 빈 칸은 바로 지움
+          openConfirmModal('이 항목을 삭제할까요?', `${CRED_LABELS[k]}: ${label}\n"저장"을 눌러야 포스터에 반영돼요.`, '삭제', 'btn-danger', removeIt);
+        }
+      });
+    }
+  });
+}
+
 // profile.js의 클릭 처리에서 호출. 처리했으면 true
 function handlePromoAction(action, p, save) {
   const { insta, blog } = promoTexts(p);
@@ -430,6 +577,7 @@ function handlePromoAction(action, p, save) {
     case 'promo-copy-insta': copyToClipboard(insta, '인스타용 문구를 복사했어요.'); return true;
     case 'promo-copy-blog': copyToClipboard(blog, '블로그용 글을 복사했어요.'); return true;
     case 'promo-edit': openPromoForm(p, save); return true;
+    case 'promo-cred-edit': openCredentialsForm(p, save); return true;
     case 'promo-download': downloadPoster(); return true;
     case 'promo-share': sharePromo(); return true;
     default: return false;
@@ -438,4 +586,4 @@ function handlePromoAction(action, p, save) {
 
 function resetPromoState() { posterPhoto = ''; posterFile = null; }
 
-export { DEFAULT_INSTA, DEFAULT_BLOG, tabPromoHtml, drawPromoPoster, handlePromoAction, resetPromoState };
+export { DEFAULT_CREDENTIALS, DEFAULT_INSTA, DEFAULT_BLOG, tabPromoHtml, drawPromoPoster, handlePromoAction, resetPromoState, setPromoLoadError };

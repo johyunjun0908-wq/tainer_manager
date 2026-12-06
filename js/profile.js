@@ -25,7 +25,7 @@ import { addWorkoutSaveListener, state as workoutState } from './workout.js';
 import { wpData } from './workplaces.js';
 import { lineChartHtml } from './members.js';
 import { backupCollectionLabels, lastBackupText, openBackupModal } from './backup.js';
-import { drawPromoPoster, handlePromoAction, resetPromoState, tabPromoHtml } from './promo.js';
+import { DEFAULT_CREDENTIALS, drawPromoPoster, handlePromoAction, resetPromoState, setPromoLoadError, tabPromoHtml } from './promo.js';
 
 const DEFAULT_PR_EXERCISES = ['스내치', '클린앤저크', '클린', '저크', '백스쿼트', '프론트스쿼트', '오버헤드스쿼트', '데드리프트', '벤치프레스', '스트릭트프레스'];
 const TOTAL_LIFTS = ['스내치', '클린앤저크'];
@@ -86,6 +86,22 @@ async function saveProfilePatch(patch, onError = null) {
   return next;
 }
 
+// 포스터 내역(경력·수상·자격증)을 코드 원문에서 profile/main.posterCredentials로 처음 한 번 옮김
+// 서버에서 최신 문서를 읽어 이미 있으면 아무것도 안 함 (다른 기기에서 고친 내용 덮어쓰기 방지)
+let credMigrateTried = false;
+async function migratePosterCredentials() {
+  if (credMigrateTried || !pfData.profile || pfData.profile.posterCredentials !== undefined) return;
+  credMigrateTried = true;
+  try {
+    const fresh = await db.load(COLLECTIONS.profile, 'main');
+    if (!fresh || fresh.posterCredentials !== undefined) return;
+    saveProfilePatch({ posterCredentials: JSON.parse(JSON.stringify(DEFAULT_CREDENTIALS)) });
+  } catch (err) {
+    credMigrateTried = false;
+    console.error('[posterCredentials migrate]', err);
+  }
+}
+
 function prExercises() {
   const p = currentProfile();
   return Array.isArray(p.prExercises) && p.prExercises.length ? p.prExercises : DEFAULT_PR_EXERCISES;
@@ -98,7 +114,8 @@ function subscribeProfileData() {
     addWorkoutSaveListener(() => schedulePrCheck());
     hooksAdded = true;
   }
-  db.subscribe(COLLECTIONS.profile, data => { pfData.profile = data; pfOnChange(); }, 'main');
+  db.subscribe(COLLECTIONS.profile, data => { pfData.profile = data; setPromoLoadError(''); pfOnChange(); }, 'main',
+    () => { setPromoLoadError('내 정보를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.'); pfOnChange(); });
   db.subscribe(COLLECTIONS.certificates, (list, meta) => {
     pfData.certs = list;
     if (!meta || !meta.fromCache) { pfData.certsLoaded = true; maybeCertToast(); }
@@ -893,7 +910,10 @@ function renderProfileMenu() {
       </div>
     </div>
     ${(tabs[pfUI.tab] || tabProfileHtml)()}`;
-  if (pfUI.tab === 'promo') drawPromoPoster(currentProfile(), (photo, onError) => saveProfilePatch({ posterPhoto: photo }, onError));
+  if (pfUI.tab === 'promo') {
+    drawPromoPoster(currentProfile(), (photo, onError) => saveProfilePatch({ posterPhoto: photo }, onError));
+    migratePosterCredentials();
+  }
 }
 
 // ---------- 이벤트 ----------
@@ -910,7 +930,7 @@ document.getElementById('view-profile').addEventListener('click', (e) => {
   if (metric) { pfUI.bodyMetric = metric.dataset.pfMetric; renderProfileMenu(); return; }
   const a = e.target.closest('[data-pf-action]');
   if (!a) return;
-  if (handlePromoAction(a.dataset.pfAction, currentProfile(), async (patch) => { await saveProfilePatch(patch); renderProfileMenu(); })) return;
+  if (handlePromoAction(a.dataset.pfAction, currentProfile(), async (patch, onError) => { await saveProfilePatch(patch, onError); renderProfileMenu(); })) return;
   switch (a.dataset.pfAction) {
     case 'edit-profile': openProfileForm(); break;
     case 'new-cert': openCertForm(); break;

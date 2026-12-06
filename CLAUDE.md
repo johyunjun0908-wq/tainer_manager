@@ -22,7 +22,7 @@
 | `js/profile.js` | 내 정보 메뉴(프로필·자격증·PR·신체 기록·데이터 관리). profile/main은 반드시 `saveProfilePatch`로 저장(customTaskTypes 보존). 운동 기록 → PR 제안은 `checkWorkoutPrs` |
 | `js/dashboard.js` | 대시보드(로그인 후 첫 화면). 구독 없이 다른 메뉴가 불러온 데이터만 재사용. 새 메뉴를 만들면 데이터가 바뀔 때 `emitDataChanged()`를 불러야 대시보드가 갱신됨 |
 | `js/todo.js` | 할 일 메모(한 줄 추가·완료 체크·삭제만). 일부러 단순하게 유지 — 수정·카테고리·마감일 등은 요청 없이 넣지 않는다 |
-| `js/promo.js` | 내 정보 → 홍보 프로필 탭(인스타 문구·블로그 글·인스타 포스터 PNG). 문구는 profile/main의 `promoInsta`/`promoBlog`, 포스터 사진은 `posterPhoto`(720px JPEG data URL) — 모두 profile.js의 `saveProfilePatch`로 저장. 경력·수상 원문은 파일 위쪽 상수 — 없는 경력·가격·후기는 넣지 않는다 |
+| `js/promo.js` | 내 정보 → 홍보 프로필 탭(인스타 문구·블로그 글·인스타 포스터 PNG). 문구는 profile/main의 `promoInsta`/`promoBlog`, 포스터 사진은 `posterPhoto`(720px JPEG data URL), 포스터의 학력·자격증/경력/수상 내역은 `posterCredentials`("내역 편집") — 모두 profile.js의 `saveProfilePatch`로 저장. 경력·수상 원문은 파일 위쪽 상수 — 없는 경력·가격·후기는 넣지 않는다 |
 | `manifest.json`, `icons/` | 아이폰 홈 화면 앱 설정·아이콘 (원본 `icons/icon.svg`). 화면 가장자리 요소는 `--safe-top/bottom/left/right` 변수로 노치·홈 바만큼 띄운다 |
 
 - 모두 ES 모듈(`import`/`export`). Firebase SDK v10.12.5는 gstatic CDN에서 import.

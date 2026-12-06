@@ -2473,3 +2473,19 @@ button.db-alert { cursor: pointer; }
   .promo-grid { grid-template-columns: minmax(0, 1fr); }
   .promo-grid > .card + .card { margin-top: 0; }
 }
+
+/* ---------- 홍보 프로필 → 포스터 내역 편집 ---------- */
+.promo-cred-error { margin-bottom: var(--space-3); padding: 10px 14px; border-radius: 12px; background: var(--color-danger-bg); color: var(--color-danger); font-size: 13.5px; font-weight: 600; }
+.promo-cred-empty { margin-bottom: var(--space-3); }
+.promo-cred-section + .promo-cred-section { margin-top: var(--space-4); }
+.promo-cred-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.promo-cred-row { display: flex; gap: 6px; align-items: center; }
+.promo-cred-row + .promo-cred-row { margin-top: 6px; }
+.promo-cred-row .input { flex: 1; min-width: 0; }
+.promo-cred-row.award { display: grid; grid-template-columns: 96px minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+@media (max-width: 768px) {
+  .promo-cred-row.award { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 8px; border-bottom: 1px solid var(--color-border); }
+  .promo-cred-row.award [data-aw="medal"] { grid-column: 1; }
+  .promo-cred-row.award [data-cred-del] { grid-column: 2; grid-row: 1; }
+  .promo-cred-row.award [data-aw="event"], .promo-cred-row.award [data-aw="result"] { grid-column: 1 / -1; }
+}
