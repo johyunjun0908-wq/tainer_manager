@@ -93,8 +93,8 @@ const DEFAULT_BLOG = [
   ...AWARDS.map(a => `- ${awardLine(a)}`)
 ].join('\n');
 
-// 포스터 색 (레퍼런스 이력서형: 위쪽 검정 띠 + 흰 바탕 + 노랑 포인트)
-const PC = { band: '#232323', paper: '#FFFFFF', ink: '#222222', sub: '#8C8C8C', line: '#2A2A2A', accent: '#F2B92C', white: '#FFFFFF' };
+// 포스터 색 (레퍼런스 이력서형: 위쪽 주황 띠(이전 포스터의 주황 #E8541E) + 흰 바탕 + 노랑 포인트)
+const PC = { top: '#E8541E', band: '#232323', paper: '#FFFFFF', ink: '#222222', sub: '#8C8C8C', line: '#2A2A2A', accent: '#F2B92C', white: '#FFFFFF' };
 const POSTER_W = 1080;
 const POSTER_H = 1350;
 const POSTER_FILE_NAME = '조현준_인스타_포스터.png';
@@ -241,10 +241,10 @@ async function drawPromoPoster(p, savePhoto = null) {
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  // 바탕: 흰색 + 위쪽 검정 띠
+  // 바탕: 흰색 + 위쪽 주황 띠
   ctx.fillStyle = PC.paper;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = PC.band;
+  ctx.fillStyle = PC.top;
   ctx.fillRect(0, 0, W, BAND_H);
 
   // 띠 안의 흐린 글자 무늬 (기존 문구 "조현준 PT"를 반복)
