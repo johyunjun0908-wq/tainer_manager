@@ -1,4 +1,4 @@
-"""포스터 내역(경력·수상·자격증) 편집 테스트. usage: python3 -I cred_test.py <siteDir> <outDir> [prevSiteDir]"""
+"""포스터 내역(경력·수상·자격증) 편집 테스트. usage: python3 -I cred_test.py <siteDir> <outDir> [prevSiteDir]  (prevSiteDir: 포스터 모양이 같은 이전 버전과 픽셀 비교할 때만)"""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 

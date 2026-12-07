@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         page.click('.side-nav-btn[data-menu="profile"]'); w(page)
         page.click('[data-pf-tab="promo"]'); w(page, 1500)
     def photo_pixel():
-        return page.evaluate("(() => { const c = document.getElementById('promoPoster'); const d = c.getContext('2d').getImageData(814, 282, 1, 1).data; return [d[0], d[1], d[2]]; })()")
+        return page.evaluate("(() => { const c = document.getElementById('promoPoster'); const d = c.getContext('2d').getImageData(282, 342, 1, 1).data; return [d[0], d[1], d[2]]; })()")
     is_blue = lambda px: px[2] > 180 and px[0] < 80
     page.goto('http://test.local/index.html'); open_promo()
     page.set_input_files('#promoPhotoInput', BLUE); w(page, 2000)

@@ -93,8 +93,8 @@ const DEFAULT_BLOG = [
   ...AWARDS.map(a => `- ${awardLine(a)}`)
 ].join('\n');
 
-// 포스터 색 (팀크루즈 주안 분위기: 꽉 찬 주황 + 큰 흰 글씨 + 진한 검정 포인트)
-const PC = { bg: '#E8541E', bgDeep: '#C8400D', ink: '#1F1915', white: '#FFFFFF' };
+// 포스터 색 (레퍼런스 이력서형: 위쪽 검정 띠 + 흰 바탕 + 노랑 포인트)
+const PC = { band: '#232323', paper: '#FFFFFF', ink: '#222222', sub: '#8C8C8C', line: '#2A2A2A', accent: '#F2B92C', white: '#FFFFFF' };
 const POSTER_W = 1080;
 const POSTER_H = 1350;
 const POSTER_FILE_NAME = '조현준_인스타_포스터.png';
@@ -173,17 +173,7 @@ function loadImage(src) {
   });
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-// 폭을 넘으면 글자 크기를 줄여서 한 줄에 맞춤
+// 폭을 넘으면 글자 크기를 줄여서 한 줄에 맞춤 (그래도 넘치면 끝을 … 처리)
 function fitText(ctx, text, x, y, maxW, weight, size, minSize = 18) {
   let s = size;
   ctx.font = `${weight} ${s}px ${POSTER_FONT}`;
@@ -191,7 +181,13 @@ function fitText(ctx, text, x, y, maxW, weight, size, minSize = 18) {
     s -= 1;
     ctx.font = `${weight} ${s}px ${POSTER_FONT}`;
   }
-  ctx.fillText(text, x, y);
+  // 가장 작은 글자로도 넘치면 끝을 "…"로 줄여서 포스터 밖으로 나가지 않게
+  let t = text;
+  if (ctx.measureText(t).width > maxW) {
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    t += '…';
+  }
+  ctx.fillText(t, x, y);
 }
 
 async function ensureFonts() {
@@ -205,6 +201,31 @@ async function ensureFonts() {
   } catch (e) { /* 글꼴을 못 불러오면 기본 글꼴로 그림 */ }
 }
 
+// "현) 2024. 05 ~ 팀크루즈…" / "2026 경기도의장배…"처럼 앞에 날짜가 있으면 날짜와 나머지로 나눔 (글자는 그대로, 위치만 나눠 그림)
+const DATE_HEAD = /^((?:[현전]\)\s*)?\d{4}(?:\.\s*\d{1,2})?(?:\s*~\s*(?:\d{4}(?:\.\s*\d{1,2})?)?)?)\s+(\S.*)$/;
+function splitDate(line) {
+  const m = String(line || '').match(DATE_HEAD);
+  return m ? { date: m[1], text: m[2] } : { date: '', text: String(line || '') };
+}
+
+// 섹션 제목: 굵은 글씨 + 가로줄 + 끝에 노랑 점 (레퍼런스 형식)
+function drawSectionTitle(ctx, label, x, y, right, f = 1) {
+  ctx.fillStyle = PC.ink;
+  ctx.font = `800 ${Math.round(36 * f)}px ${POSTER_FONT}`;
+  ctx.fillText(label, x, y);
+  const tw = ctx.measureText(label).width;
+  const ly = y - Math.round(12 * f);
+  ctx.fillStyle = PC.line;
+  ctx.fillRect(x + tw + 24, ly - 1.5, right - (x + tw + 24) - 12, 3);
+  ctx.beginPath();
+  ctx.arc(right - 4, ly, 11, 0, Math.PI * 2);
+  ctx.fillStyle = PC.accent;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PC.line;
+  ctx.stroke();
+}
+
 let drawSeq = 0;
 async function drawPromoPoster(p, savePhoto = null) {
   const canvas = document.getElementById('promoPoster');
@@ -215,111 +236,171 @@ async function drawPromoPoster(p, savePhoto = null) {
   const img = await loadImage(posterPhoto || p.posterPhoto || p.photo || '');
   if (seq !== drawSeq || !canvas.isConnected) return;
   const ctx = canvas.getContext('2d');
-  const W = POSTER_W, H = POSTER_H, PAD = 72;
-
-  // 배경 (주황 + 아래쪽으로 조금 진하게)
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, PC.bg);
-  bg.addColorStop(1, PC.bgDeep);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+  const W = POSTER_W, H = POSTER_H, PAD = 72, RIGHT = W - PAD;
+  const BAND_H = 470;
   ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
 
-  // 사진 (오른쪽 위)
-  const PX = 620, PY = PAD, PW = W - PAD - PX, PH = 420;
+  // 바탕: 흰색 + 위쪽 검정 띠
+  ctx.fillStyle = PC.paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PC.band;
+  ctx.fillRect(0, 0, W, BAND_H);
+
+  // 띠 안의 흐린 글자 무늬 (기존 문구 "조현준 PT"를 반복)
   ctx.save();
-  roundRect(ctx, PX, PY, PW, PH, 32);
+  ctx.beginPath();
+  ctx.rect(0, 0, W, BAND_H);
+  ctx.clip();
+  ctx.font = `800 104px ${POSTER_FONT}`;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  const unit = '조현준 PT  ';
+  const uw = ctx.measureText(unit).width || 500;
+  for (let row = 0, ry = 96; ry < BAND_H + 104; row++, ry += 118) {
+    for (let rx = -(row % 2) * uw / 2 - 20; rx < W; rx += uw) ctx.strokeText(unit, rx, ry);
+  }
+  ctx.restore();
+
+  // 사진 (왼쪽, 띠에 걸쳐서 아래로 내려옴)
+  const PX = PAD, PY = PAD, PW = 420, PH = 540;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(PX, PY, PW, PH);
   ctx.clip();
   if (img) {
     const scale = Math.max(PW / img.width, PH / img.height);
     const dw = img.width * scale, dh = img.height * scale;
     ctx.drawImage(img, PX + (PW - dw) / 2, PY + (PH - dh) / 2, dw, dh);
   } else {
-    ctx.fillStyle = PC.ink;
+    // 사진이 없을 때: 노랑 칸 + 성 한 글자
+    ctx.fillStyle = PC.accent;
     ctx.fillRect(PX, PY, PW, PH);
-    ctx.fillStyle = PC.bg;
-    ctx.font = `800 180px ${POSTER_FONT}`;
+    ctx.fillStyle = PC.band;
+    ctx.font = `800 200px ${POSTER_FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('조', PX + PW / 2, PY + PH / 2 + 64);
+    ctx.fillText('조', PX + PW / 2, PY + PH / 2 + 70);
     ctx.textAlign = 'left';
   }
   ctx.restore();
-  ctx.strokeStyle = PC.white;
-  ctx.lineWidth = 6;
-  roundRect(ctx, PX, PY, PW, PH, 32);
-  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = PC.line;
+  ctx.strokeRect(PX + 2, PY + 2, PW - 4, PH - 4);
 
-  // 이름 · 학력 · 자격 (왼쪽 위)
-  const LW = PX - PAD - 36;
-  ctx.fillStyle = PC.ink;
-  roundRect(ctx, PAD, PAD + 4, 236, 52, 26);
+  // 이름 (띠 오른쪽) + 노랑 점 + 직함
+  const NX = PX + PW + 56, NW = RIGHT - NX;
+  ctx.fillStyle = PC.accent;
+  ctx.beginPath();
+  ctx.arc(NX + 4, 256, 13, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = PC.white;
-  ctx.font = `800 28px ${POSTER_FONT}`;
-  ctx.fillText('역도 코치 · PT', PAD + 26, PAD + 41);
+  fitText(ctx, '조현준', NX + 26, 370, NW - 26, 800, 150);
+  ctx.fillStyle = PC.white;
+  fitText(ctx, '역도 코치 · PT', NX + 30, 428, NW - 30, 800, 36);
 
-  ctx.fillStyle = '#FFFFFF';
-  fitText(ctx, '조현준', PAD, PAD + 210, LW, 800, 136);
-
+  // 학력·자격증 (사진 오른쪽, 띠 아래) — 레퍼런스의 소개 칸 자리
   const cred = credentialsOf(p);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  let y = PAD + 300;
-  // 사진 칸 아래 끝까지 들어가도록 (2줄까지는 원래 간격, 그보다 많으면 간격·글자를 줄임)
-  const certStep = Math.min(48, (PY + PH + 20 - y) / Math.max(1, cred.certs.length));
-  const certFont = Math.round(30 * Math.min(1, certStep / 48));
-  cred.certs.forEach(line => { fitText(ctx, line, PAD, y, LW, 600, certFont); y += certStep; });
-
-  // 경력·수상 — 항목이 많으면 아래 띠 위까지 들어가도록 간격·글자 크기를 함께 줄임 (원래 개수면 그대로)
-  y = PAD + PH + 80;
-  const bottomLimit = H - PAD - 54;
-  const needed = (cred.careers.length ? 58 + cred.careers.length * 54 : 0)
-    + (cred.careers.length && cred.awards.length ? 36 : 0)
-    + (cred.awards.length ? 30 + cred.awards.length * 104 : 0);
-  const f = needed > 0 ? Math.max(0.55, Math.min(1, (bottomLimit - y) / needed)) : 1;
-  const sectionTitle = (label, ty) => {
+  let colEnd = PY + PH;
+  if (cred.certs.length) {
+    let cy = BAND_H + 76;
     ctx.fillStyle = PC.ink;
-    ctx.font = `800 32px ${POSTER_FONT}`;
-    ctx.fillText(label, PAD, ty);
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(31, 25, 21, 0.35)';
-    ctx.fillRect(PAD + tw + 20, ty - 10, W - PAD * 2 - tw - 20, 2);
-  };
-  if (cred.careers.length) {
-    sectionTitle('경력', y);
-    y += 58 * f;
-    ctx.fillStyle = '#FFFFFF';
-    cred.careers.forEach(line => { fitText(ctx, line, PAD, y, W - PAD * 2, 700, Math.round(36 * f)); y += 54 * f; });
-  }
-
-  // 수상
-  if (cred.awards.length) {
-    if (cred.careers.length) y += 36 * f;
-    sectionTitle('수상', y);
-    y += 30 * f;
-    cred.awards.forEach(a => {
-      const top = y;
+    fitText(ctx, CRED_LABELS.certs, NX, cy, NW, 800, 34);
+    cy += 56;
+    const step = 50;
+    cred.certs.forEach(line => {
       ctx.fillStyle = PC.ink;
       ctx.beginPath();
-      ctx.arc(PAD + 14, top + 34 * f, 17 * f, 0, Math.PI * 2);
+      ctx.arc(NX + 10, cy - 10, 8, 0, Math.PI * 2);
+      ctx.fill();
+      fitText(ctx, line, NX + 32, cy, NW - 32, 600, 28, 18);
+      cy += step;
+    });
+    colEnd = Math.max(colEnd, cy - step + 12);
+  }
+
+  // 경력 · 수상 — 항목이 많으면 아래 띠 위까지 들어가도록 간격·글자를 함께 줄임
+  let y = colEnd + 92;
+  const bottomLimit = H - PAD - 40;
+  const careerRows = Math.ceil(cred.careers.length / 2);
+  const awardCols = cred.awards.length > 4 ? 2 : 1;   // 수상이 5개 이상이면 두 칸
+  const awardRows = Math.ceil(cred.awards.length / awardCols);
+  const needed = (cred.careers.length ? 64 + careerRows * 92 : 0)
+    + (cred.careers.length && cred.awards.length ? 60 : 0)
+    + (cred.awards.length ? 64 + awardRows * 82 : 0);
+  const f = needed > 0 ? Math.max(0.55, Math.min(1, (bottomLimit - y) / needed)) : 1;
+
+  // 경력: 두 칸으로 나눠 날짜(회색) 위, 내용 아래
+  if (cred.careers.length) {
+    drawSectionTitle(ctx, CRED_LABELS.careers, PAD, y, RIGHT, Math.max(0.8, f));
+    y += 64 * f;
+    const colW = (RIGHT - PAD) / 2;
+    const half = careerRows;
+    if (cred.careers.length > 1) {
+      ctx.fillStyle = '#D6D6D6';
+      ctx.fillRect(PAD + colW - 1, y - 8 * f, 2, careerRows * 92 * f - 20 * f);
+    }
+    cred.careers.forEach((line, i) => {
+      const col = i < half ? 0 : 1;
+      const row = col ? i - half : i;
+      const x = PAD + col * colW + (col ? 32 : 0);
+      const top = y + row * 92 * f;
+      const { date, text } = splitDate(line);
+      const maxW = colW - 40;
+      if (date) {
+        ctx.fillStyle = PC.sub;
+        fitText(ctx, date, x, top + 26 * f, maxW, 800, Math.round(26 * f), 14);
+      }
+      ctx.fillStyle = PC.ink;
+      fitText(ctx, text, x, top + (date ? 66 : 40) * f, maxW, 600, Math.round(30 * f), 14);
+    });
+    y += careerRows * 92 * f;
+  }
+
+  // 수상: 메달 점 · 연도(회색) · 대회 이름 / 결과
+  if (cred.awards.length) {
+    if (cred.careers.length) y += 60 * f;
+    drawSectionTitle(ctx, CRED_LABELS.awards, PAD, y, RIGHT, Math.max(0.8, f));
+    y += 64 * f;
+    const dateW = awardCols > 1 ? 88 : 104;
+    const awColW = (RIGHT - PAD) / awardCols;
+    cred.awards.forEach((a, i) => {
+      const col = Math.floor(i / awardRows);
+      const top = y + (i % awardRows) * 82 * f;
+      const left = PAD + col * awColW + (col ? 24 : 0);
+      const colRight = col + 1 < awardCols ? left + awColW - 24 : RIGHT;
+      const mx = left + 16, my = top + 22 * f;
+      ctx.fillStyle = PC.line;
+      ctx.beginPath();
+      ctx.arc(mx, my, 17 * f, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = MEDAL_COLOR[a.medal];
       ctx.beginPath();
-      ctx.arc(PAD + 14, top + 34 * f, 11 * f, 0, Math.PI * 2);
+      ctx.arc(mx, my, 11 * f, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      fitText(ctx, a.event, PAD + 46, top + 44 * f, W - PAD * 2 - 46, 700, Math.round(32 * f));
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      fitText(ctx, a.result, PAD + 46, top + 86 * f, W - PAD * 2 - 46, 600, Math.round(28 * f));
-      y += 104 * f;
+      const { date, text } = splitDate(a.event);
+      const tx = left + 50 + (date ? dateW * Math.max(0.75, f) : 0);
+      if (date) {
+        ctx.fillStyle = PC.sub;
+        fitText(ctx, date, left + 50, top + 32 * f, dateW - 12, 800, Math.round(28 * f), 14);
+      }
+      ctx.fillStyle = PC.ink;
+      if (text) fitText(ctx, text, tx, top + 32 * f, colRight - tx, 700, Math.round(30 * f), 14);
+      ctx.fillStyle = '#555555';
+      if (a.result) fitText(ctx, a.result, tx, top + (text ? 68 : 32) * f, colRight - tx, 600, Math.round(26 * f), 14);
     });
+    y += awardRows * 82 * f;
   }
 
   // 아래 띠
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.fillRect(PAD, H - PAD - 34, W - PAD * 2, 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.font = `700 24px ${POSTER_FONT}`;
-  ctx.fillText('조현준 PT', PAD, H - PAD + 4);
+  ctx.fillStyle = '#DDDDDD';
+  ctx.fillRect(PAD, H - PAD - 30, W - PAD * 2, 2);
+  ctx.fillStyle = PC.accent;
+  ctx.beginPath();
+  ctx.arc(PAD + 6, H - PAD + 2 - 8, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PC.ink;
+  ctx.font = `800 24px ${POSTER_FONT}`;
+  ctx.fillText('조현준 PT', PAD + 22, H - PAD + 2);
   canvas.dataset.ready = '1';
   posterFile = null;
   canvas.toBlob((blob) => {
