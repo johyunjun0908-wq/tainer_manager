@@ -1962,6 +1962,7 @@ input[type="number"] {
   min-width: 0;
 }
 .mb-quick { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+.mb-deduct-now { margin-bottom: var(--space-3); }
 .mb-tabs-wrap { overflow-x: auto; margin-bottom: var(--space-4); -webkit-overflow-scrolling: touch; }
 .mb-tabs-wrap .tabs { margin-bottom: 0; width: max-content; }
 .mb-ex-row {

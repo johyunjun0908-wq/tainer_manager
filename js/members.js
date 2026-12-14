@@ -5,6 +5,7 @@
 // - 회원 문서의 totalSessions / remainingSessions / expiresAt / lastSessionDate 는
 //   결제·수업 기록을 저장·삭제할 때 그 회원의 기록 전체를 조회해 다시 계산해서 함께 저장한다 (일괄 쓰기)
 // - usedSessions(사용 횟수)는 회원 정보에서 직접 조정 가능, 4단계부터는 PT 완료·노쇼 시 자동 차감
+// - 회원 화면의 "− 횟수 차감"은 manual 출석 기록 + usedSessions 증가를 한 번에 저장 (출석 기록 탭에서 취소)
 
 import { COLLECTIONS, generateId } from './constants.js';
 import {
@@ -509,6 +510,113 @@ function confirmDeletePayment(memberId, paymentId) {
   );
 }
 
+// ---------- PT 횟수 직접 차감 ----------
+// 일정관리 없이 회원 화면에서 바로 횟수를 차감한다.
+// 출석 기록(sessions)에 manual: true 로 남기고, 회원의 usedSessions를 올리는 일을 한 번의 일괄 쓰기로 처리.
+// 취소는 출석 기록 탭의 "차감 취소"에서 (직접 차감한 기록만).
+function openDeductForm(memberId) {
+  const m = getMember(memberId);
+  if (!m) return;
+  const st = memberStats(m);
+  if (st.remaining <= 0) {
+    showToast(st.noPayment ? '결제 등록으로 PT 횟수를 먼저 추가해 주세요.' : '잔여 횟수가 없어요. 재등록(결제 등록) 후에 차감할 수 있어요.');
+    return;
+  }
+  const bodyHtml = `
+    <div class="mb-deduct-now">
+      <div class="wp-metric-label">현재 잔여 / 전체</div>
+      <div class="wp-kpi-val tabular"><span id="dfNow">${st.remaining}</span> / ${st.total}회</div>
+    </div>
+    <div class="form-grid-2 form-section">
+      <div>
+        <label class="field-label" for="dfDate">수업 날짜 *</label>
+        <input type="date" id="dfDate" class="input tabular" value="${escapeHtml(todayStr())}" max="${escapeHtml(todayStr())}">
+      </div>
+      <div>
+        <label class="field-label" for="dfCount">차감 횟수 *</label>
+        <input type="number" id="dfCount" class="input tabular" min="1" max="${st.remaining}" step="1" value="1">
+      </div>
+    </div>
+    <div class="form-section">
+      <label class="field-label" for="dfWorkplace">근무지</label>
+      <select id="dfWorkplace" class="select">${mbWorkplaceOptions(m.workplaceId)}</select>
+    </div>
+    <div class="form-section">
+      <label class="field-label" for="dfMemo">메모</label>
+      <input type="text" id="dfMemo" class="input" maxlength="100" placeholder="예: 일정 없이 진행한 수업">
+      <div class="wp-hint">차감하면 출석 기록에 "직접 차감"으로 남고 마지막 수업일도 이 날짜로 바뀝니다. 잘못 눌렀으면 출석 기록 탭에서 취소할 수 있어요.</div>
+    </div>
+    <div class="mb-deduct-after wp-hint" id="dfAfter"></div>`;
+
+  const refreshAfter = (body) => {
+    const n = Number(body.querySelector('#dfCount').value);
+    const el = body.querySelector('#dfAfter');
+    if (Number.isInteger(n) && n >= 1 && n <= st.remaining) el.innerHTML = `차감 후 잔여: <b class="tabular">${st.remaining - n}회</b>`;
+    else el.textContent = '';
+  };
+
+  const save = async () => {
+    const date = mbField('dfDate');
+    const count = Number(mbField('dfCount'));
+    if (!date) { showToast('수업 날짜를 입력해 주세요.'); return; }
+    if (date > todayStr()) { showToast('오늘 이후 날짜로는 차감할 수 없어요.'); return; }
+    if (!Number.isInteger(count) || count < 1) { showToast('차감 횟수는 1 이상의 정수로 입력해 주세요.'); return; }
+    if (count > st.remaining) { showToast(`잔여 횟수(${st.remaining}회)보다 많이 차감할 수 없어요.`); return; }
+    const sessionId = generateId(COLLECTIONS.sessions);
+    const session = {
+      memberId: m.id, workplaceId: mbField('dfWorkplace'), scheduleId: '', date,
+      startTime: '', endTime: '', status: 'attended', lessonLogId: '', content: '', feedback: '',
+      manual: true, count, memo: mbField('dfMemo').trim()
+    };
+    const used = Math.max(0, num(m.usedSessions)) + count;
+    const updated = await computeMemberAggregate({ ...m, usedSessions: used }, { collection: COLLECTIONS.sessions, id: sessionId, data: session });
+    db.batchWrite([
+      { type: 'set', collection: COLLECTIONS.sessions, id: sessionId, data: { ...session, id: sessionId } },
+      { type: 'set', collection: COLLECTIONS.members, id: m.id, data: updated }
+    ]).catch(() => {});
+    closeFormModal();
+    showToast(`${m.name} 회원 PT ${count}회를 차감했어요. (잔여 ${st.remaining - count}회)`);
+    emitDataChanged();
+  };
+
+  openFormModal({
+    title: `${m.name} · PT 횟수 차감`,
+    bodyHtml,
+    actions: [
+      { label: '취소', className: 'btn-secondary', onClick: closeFormModal },
+      { label: '차감하기', className: 'btn-primary', onClick: save }
+    ],
+    onMount: (body) => {
+      refreshAfter(body);
+      body.querySelector('#dfCount').addEventListener('input', () => refreshAfter(body));
+    }
+  });
+}
+
+function confirmUndoDeduct(memberId, sessionId) {
+  const m = getMember(memberId);
+  const s = mbSessions.list.find(x => x.id === sessionId);
+  if (!m || !s || !s.manual) return;
+  const count = Math.max(1, num(s.count, 1));
+  openConfirmModal(
+    '횟수 차감을 취소할까요?',
+    `${fmtDate(s.date)} 직접 차감 ${count}회\n취소하면 이 출석 기록이 지워지고 잔여 횟수가 ${count}회 돌아옵니다.`,
+    '차감 취소',
+    'btn-danger',
+    async () => {
+      const used = Math.max(0, num(m.usedSessions) - count);
+      const updated = await computeMemberAggregate({ ...m, usedSessions: used }, { collection: COLLECTIONS.sessions, id: s.id, data: null });
+      db.batchWrite([
+        { type: 'remove', collection: COLLECTIONS.sessions, id: s.id },
+        { type: 'set', collection: COLLECTIONS.members, id: m.id, data: updated }
+      ]).catch(() => {});
+      closeFormModal();
+      showToast(`차감을 취소했어요. 잔여 횟수가 ${count}회 돌아왔습니다.`);
+      emitDataChanged();
+    }
+  );
+}
+
 // ---------- 수업 기록 등록·수정 ----------
 function exerciseNameSuggestions(memberId) {
   const names = [];
@@ -953,12 +1061,15 @@ function tabAttendanceHtml(m) {
   const label = { attended: ['출석', 'badge-success'], noshow: ['노쇼', 'badge-danger'], canceled: ['취소', 'badge-muted'] };
   const rows = list.map(s => {
     const [t, b] = label[s.status] || [s.status || '-', 'badge-muted'];
+    const manual = !!s.manual;
+    const cnt = Math.max(1, num(s.count, 1));
     return `
       <tr>
         <td class="tabular">${fmtDate(s.date)}</td>
         <td class="tabular">${s.startTime ? `${escapeHtml(s.startTime)}${s.endTime ? `~${escapeHtml(s.endTime)}` : ''}` : '-'}</td>
         <td>${workplaceBadge(s.workplaceId)}</td>
-        <td><span class="badge ${b}">${escapeHtml(t)}</span></td>
+        <td><span class="badge ${b}">${escapeHtml(t)}</span>${manual ? ` <span class="badge badge-muted">직접 차감 ${cnt}회</span>` : ''}${manual && s.memo ? `<div class="text-muted">${escapeHtml(s.memo)}</div>` : ''}</td>
+        <td>${manual ? `<button type="button" class="btn btn-secondary btn-sm" data-mb-action="undo-deduct" data-id="${escapeHtml(s.id)}">차감 취소</button>` : ''}</td>
       </tr>`;
   }).join('');
   return `
@@ -969,10 +1080,10 @@ function tabAttendanceHtml(m) {
       ${list.length ? `
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>날짜</th><th>시간</th><th>근무지</th><th>상태</th></tr></thead>
+            <thead><tr><th>날짜</th><th>시간</th><th>근무지</th><th>상태</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
-        </div>` : '<div class="wp-empty-inline">아직 출석 기록이 없습니다.<br>4단계 일정관리에서 PT 수업을 <b>완료·노쇼</b> 처리하면 여기에 자동으로 쌓이고 잔여 횟수가 차감됩니다.</div>'}
+        </div>` : '<div class="wp-empty-inline">아직 출석 기록이 없습니다.<br>일정관리에서 PT 수업을 <b>완료·노쇼</b> 처리하거나, 위의 <b>− 횟수 차감</b>을 누르면 여기에 쌓이고 잔여 횟수가 차감됩니다.</div>'}
       ${rangeBarHtml(mbSessions, '출석 기록')}
     </div>`;
 }
@@ -1145,6 +1256,7 @@ function memberDetailHtml(m) {
       </div>
       <div class="mb-quick">
         <button type="button" class="btn btn-lime btn-sm" data-mb-action="new-payment">+ 결제 등록</button>
+        <button type="button" class="btn btn-primary btn-sm" data-mb-action="deduct-session">− 횟수 차감</button>
         <button type="button" class="btn btn-secondary btn-sm" data-mb-action="new-lesson">+ 수업 기록</button>
         <button type="button" class="btn btn-secondary btn-sm" data-mb-action="new-body">+ 체성분</button>
       </div>
@@ -1197,6 +1309,8 @@ document.getElementById('view-members').addEventListener('click', (e) => {
     case 'status-filter': mbUI.status = el.dataset.status; renderMembersMenu(); break;
     case 'new-payment': openPaymentForm(memberId); break;
     case 'edit-payment': openPaymentForm(memberId, id); break;
+    case 'deduct-session': openDeductForm(memberId); break;
+    case 'undo-deduct': confirmUndoDeduct(memberId, id); break;
     case 'new-lesson': openLessonForm(memberId); break;
     case 'edit-lesson': openLessonForm(memberId, id); break;
     case 'new-body': openBodyForm(memberId); break;
